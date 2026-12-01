@@ -38,6 +38,9 @@
       home = "/home/hieronim";
       shell = pkgs.zsh;
       extraGroups = [ "wheel" ];
+      # Keep the user manager running so the Home Manager expiry timer runs
+      # without an interactive login.
+      linger = true;
     };
     users.root.shell = pkgs.zsh;
   };

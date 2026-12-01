@@ -2,6 +2,13 @@
 {
   imports = [ ./shell.nix ];
 
+  # Expire Home Manager generations; the system GC frees their store paths.
+  services.home-manager.autoExpire = {
+    enable = true;
+    frequency = "daily";
+    timestamp = "-14 days";
+  };
+
   home = {
     stateVersion = "25.05";
 
