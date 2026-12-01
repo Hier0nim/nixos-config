@@ -83,6 +83,9 @@
     "gtk"
   ];
 
+  # Noctalia's Before=graphical-session.target conflicts with Umbriel's startup order.
+  systemd.user.services.noctalia.before = lib.mkForce [ ];
+
   systemd.user.services.rog-control-center = {
     description = "rog-control-center";
     after = [ "umbriel-session.target" ];
