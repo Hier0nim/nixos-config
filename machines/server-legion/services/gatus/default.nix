@@ -16,6 +16,29 @@ let
     minimum-reminder-interval = "0";
   };
   endpoints = import ./endpoints.nix { inherit config lib; };
+  arrBackupDirs = config.clan.core.state.arr-backups.folders or [ ];
+  backupEndpoint = name: {
+    inherit name;
+    group = "Backups";
+    token = "\${GATUS_BACKUP_TOKEN}";
+    heartbeat.interval = "26h";
+    # A daily job failure must not wait for three failed daily backups.
+    alerts = map (
+      alert:
+      alert
+      // {
+        failure-threshold = 1;
+        success-threshold = 1;
+      }
+    ) alerts;
+  };
+  reportBackup = endpoint: result: ''
+    ${pkgs.curl}/bin/curl --silent --show-error --fail --connect-timeout 3 --max-time 10 \
+      --retry 3 --retry-connrefused --retry-max-time 15 \
+      --config ${lib.escapeShellArg files."backup-curl.conf".path} --request POST \
+      "http://127.0.0.1:8083/api/v1/endpoints/${endpoint}/external?success=${result}" \
+      --output /dev/null || echo 'Could not report backup result to Gatus' >&2
+  '';
 in
 {
   services = {
@@ -53,21 +76,8 @@ in
           }
         ) endpoints;
         external-endpoints = [
-          {
-            name = "Storage Box";
-            group = "Backups";
-            token = "\${GATUS_BACKUP_TOKEN}";
-            heartbeat.interval = "26h";
-            # A daily job failure must not wait for three failed daily backups.
-            alerts = map (
-              alert:
-              alert
-              // {
-                failure-threshold = 1;
-                success-threshold = 1;
-              }
-            ) alerts;
-          }
+          (backupEndpoint "Storage Box")
+          (backupEndpoint "Arr export freshness")
         ];
       }
       // lib.optionalAttrs notify {
@@ -151,10 +161,25 @@ in
     postStop = ''
       success=false
       if [ "$SERVICE_RESULT" = success ]; then success=true; fi
-      ${pkgs.curl}/bin/curl --silent --show-error --fail --connect-timeout 3 --max-time 10 \
-        --config ${lib.escapeShellArg files."backup-curl.conf".path} --request POST \
-        "http://127.0.0.1:8083/api/v1/endpoints/backups_storage-box/external?success=$success" \
-        --output /dev/null || echo 'Could not report backup result to Gatus' >&2
+      ${reportBackup "backups_storage-box" "$success"}
+
+      arr_success=true
+      for dir in ${lib.escapeShellArgs arrBackupDirs}; do
+        app=$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/dirname "$dir")")
+        if [ ! -d "$dir" ]; then
+          echo "Missing Arr backup directory for $app: $dir" >&2
+          arr_success=false
+          continue
+        fi
+        if ! recent=$(${pkgs.findutils}/bin/find "$dir" -type f -name '*.zip' -mmin -1560 -print -quit); then
+          echo "Could not check Arr backup for $app: $dir" >&2
+          arr_success=false
+        elif [ -z "$recent" ]; then
+          echo "Stale Arr backup for $app: no regular ZIP newer than 26 hours in $dir" >&2
+          arr_success=false
+        fi
+      done
+      ${reportBackup "backups_arr-export-freshness" "$arr_success"}
     '';
   };
 }

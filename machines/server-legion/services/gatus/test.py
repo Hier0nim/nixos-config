@@ -99,8 +99,9 @@ with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack
     alert = gatus["endpoints"][0]["alerts"]
     gatus["endpoints"] = [{"name": "Probe", "group": "Test", "url": f"http://127.0.0.1:{probe.server_port}/",
                             "interval": "1s", "conditions": ["[STATUS] == 200", "[BODY].status == UP"], "alerts": alert, "ui": gatus["endpoints"][0]["ui"]}]
+    for endpoint in gatus["external-endpoints"]:
+        endpoint["token"] = "test-backup-bearer"
     backup = gatus["external-endpoints"][0]
-    backup["token"] = "test-backup-bearer"
     # Keep the real 26-hour deadline during incident tests, then test expiry separately.
     for name, value in (("ntfy", ntfy), ("gatus", gatus)):
         (root / f"{name}.yaml").write_text(yaml.safe_dump(value))
@@ -168,6 +169,13 @@ with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack
     backup_url = gatus_url + "/api/v1/endpoints/backups_storage-box/external?success=true"
     assert request(backup_url, "wrong", b"")[0] in (401, 403)
     assert request(backup_url, "test-backup-bearer", b"")[0] == 200
+    arr_backup_url = gatus_url + "/api/v1/endpoints/backups_arr-export-freshness/external?success=true"
+    assert request(arr_backup_url, "wrong", b"")[0] in (401, 403)
+    assert request(arr_backup_url.replace("success=true", "success=false"), "test-backup-bearer", b"")[0] == 200
+    until(lambda: len(alerts_for("Arr export freshness")) == 1)
+    assert not alerts_for("Storage Box"), "Stale Arr exports set off the main backup alert"
+    assert request(arr_backup_url, "test-backup-bearer", b"")[0] == 200
+    until(lambda: len(alerts_for("Arr export freshness")) == 2)
     failure_url = backup_url.replace("success=true", "success=false")
     assert request(failure_url, "test-backup-bearer", b"")[0] == 200
     until(lambda: len(alerts_for("Storage Box")) == 1)

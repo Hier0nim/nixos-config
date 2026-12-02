@@ -9,12 +9,13 @@ let
   identityEnabled = config.services.authelia.instances.homelab.enable or false;
   systemctl = "${pkgs.systemd}/bin/systemctl";
   nixflixStateDir = config.nixflix.stateDir;
-  arrBackupDirs = map (name: "${nixflixStateDir}/${name}/Backups") [
+  arrBackupParents = map (name: "${nixflixStateDir}/${name}") [
     "sonarr"
     "sonarr-anime"
     "radarr"
     "prowlarr"
   ];
+  arrBackupDirs = map (parent: "${parent}/Backups") arrBackupParents;
   snapshotServices = [
     {
       name = "copyparty-state";
@@ -135,12 +136,17 @@ let
       snapshot=${lib.escapeShellArg (snapshotPath service)}
       ;;
   '') snapshotServices;
-  arrFreshnessCheck = lib.concatMapStringsSep "\n" (dir: ''
-    if ! ${pkgs.findutils}/bin/find ${lib.escapeShellArg dir} -type f -mmin -1560 -print -quit | ${pkgs.gnugrep}/bin/grep -q .; then
-      echo "No Arr backup newer than 26 hours in ${dir}" >&2
-      exit 1
-    fi
-  '') arrBackupDirs;
+  statePaths = lib.unique (
+    lib.concatMap (state: state.folders) (lib.attrValues config.clan.core.state)
+  );
+  arrBorgPatterns = [
+    "+ pf:${nixflixStateDir}"
+  ]
+  ++ lib.concatMap (parent: [
+    "+ pf:${parent}"
+    "+ pp:${parent}/Backups"
+  ]) arrBackupParents
+  ++ [ "! pp:${nixflixStateDir}" ];
   restoreCommand = pkgs.writeShellApplication {
     name = "homelab-restore-state";
     runtimeInputs = [
@@ -242,12 +248,7 @@ in
       preBackupScript = "${systemctl} start homelab-app-state-snapshot.service";
     };
 
-    arr-backups = {
-      folders = arrBackupDirs;
-      preBackupScript = ''
-        ${arrFreshnessCheck}
-      '';
-    };
+    arr-backups.folders = arrBackupDirs;
 
     ntfy.folders = lib.mkIf config.services.ntfy-sh.enable [ "${snapshotRoot}/ntfy" ];
     gatus.folders = lib.mkIf config.services.gatus.enable [ "${snapshotRoot}/gatus" ];
@@ -365,14 +366,21 @@ in
 
   environment.systemPackages = [ restoreCommand ];
 
-  systemd.services.borgbackup-job-hetzner-storagebox = {
+  services.borgbackup.jobs.hetzner-storagebox = {
+    # Use the Nixflix state root (created by tmpfiles) so missing export paths
+    # do not cause Borg warnings. Do not descend into unrelated app state.
+    paths = lib.mkForce (
+      lib.unique (lib.subtractLists arrBackupDirs statePaths ++ [ nixflixStateDir ])
+    );
+    patterns = arrBorgPatterns;
     environment.BORG_REMOTE_PATH = "borg-1.4";
-    unitConfig.RequiresMountsFor = [
-      "/data/nas"
-      "/data/photos/library"
-      "/data/photos/backups"
-      "/data/photos/profile"
-      "/data/photos/upload"
-    ];
   };
+
+  systemd.services.borgbackup-job-hetzner-storagebox.unitConfig.RequiresMountsFor = [
+    "/data/nas"
+    "/data/photos/library"
+    "/data/photos/backups"
+    "/data/photos/profile"
+    "/data/photos/upload"
+  ];
 }
