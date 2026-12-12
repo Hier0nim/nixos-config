@@ -55,6 +55,10 @@
       url = "git+ssh://git@github.com/Hier0nim/dot_pi.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    opencode-flake = {
+      url = "github:noblepayne/opencode-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
@@ -111,6 +115,26 @@
           system,
           ...
         }:
+        let
+          # Use the host nix on PATH instead of the wrapper's pinned upstream nix.
+          clan = inputs.clan-core.packages.${system}.clan-cli.override {
+            includedRuntimeDeps = [
+              "age"
+              "git"
+            ];
+          };
+          clan-diff = pkgs.writeShellApplication {
+            name = "clan-diff";
+            runtimeInputs = [
+              clan
+              pkgs.coreutils
+              pkgs.dix
+              pkgs.openssh
+              pkgs.jq
+            ];
+            text = builtins.readFile ./scripts/clan-diff.sh;
+          };
+        in
         {
           formatter = pkgs.nixfmt;
           pre-commit.settings.hooks = {
@@ -119,16 +143,21 @@
             statix.enable = true;
           };
 
+          packages = {
+            inherit clan-diff;
+          };
+
+          apps.clan-diff = {
+            type = "app";
+            program = "${clan-diff}/bin/clan-diff";
+          };
+
           devShells.default = pkgs.mkShell {
             shellHook = config.pre-commit.shellHook;
             packages = config.pre-commit.settings.enabledPackages ++ [
-              # Use the host nix on PATH instead of the wrapper's pinned upstream nix.
-              (inputs.clan-core.packages.${system}.clan-cli.override {
-                includedRuntimeDeps = [
-                  "age"
-                  "git"
-                ];
-              })
+              clan
+              clan-diff
+              pkgs.dix
             ];
           };
         };

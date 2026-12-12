@@ -12,6 +12,7 @@ in
 
   home.packages = with pkgs; [
     inputs.nvim.packages.${stdenv.hostPlatform.system}.default
+    pavucontrol
     proton-pass
     qbittorrent
     proton-vpn
@@ -25,7 +26,7 @@ in
       ];
     })
     prismlauncher
-    opencode
+    inputs.opencode-flake.packages.${stdenv.hostPlatform.system}.default
     (import inputs.creamlinux-installer { inherit pkgs; })
   ];
 

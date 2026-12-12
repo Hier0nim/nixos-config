@@ -13,6 +13,7 @@
         la = "ls -la";
         ll = "ls -l";
         nv = "nvim";
+        opencode = "opencode2";
       };
     };
 
@@ -35,6 +36,7 @@
         nd = "nix develop -c zsh";
         tree = "eza --git --icons --tree";
         cat = "bat";
+        opencode = "opencode2";
       };
       initContent = lib.mkOrder 1100 ''
         # Keep completion on Tab and Deja acceptance on the arrow keys.

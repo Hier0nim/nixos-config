@@ -12,7 +12,9 @@
   ];
 
   boot = {
-    kernelPackages = pkgs.linuxPackages_latest;
+    # Cardwire's eBPF inode_permission hook does not load on 7.4 yet:
+    # https://github.com/OpenGamingCollective/cardwire/issues/329
+    kernelPackages = pkgs.linuxPackages_7_3;
     loader = {
       efi.canTouchEfiVariables = true;
       systemd-boot = {
@@ -43,7 +45,7 @@
     i2c.enable = true;
     uinput.enable = true;
     keyboard.qmk.enable = true;
-    xone.enable = true;
+    # The 8BitDo receiver is handled by xpad through the udev rule below.
     bluetooth = {
       enable = true;
       settings.General = {
