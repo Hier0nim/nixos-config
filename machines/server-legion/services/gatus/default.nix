@@ -29,6 +29,8 @@ let
       // {
         failure-threshold = 1;
         success-threshold = 1;
+        # Retries must not turn one down night into several notifications.
+        minimum-reminder-interval = "6h";
       }
     ) alerts;
   };
@@ -70,7 +72,7 @@ in
               hide-conditions = true;
               hide-hostname = true;
               hide-port = true;
-              hide-errors = true;
+              hide-errors = false;
               dont-resolve-failed-conditions = true;
             };
           }
@@ -156,6 +158,15 @@ in
   };
 
   systemd.services.borgbackup-job-hetzner-storagebox = lib.mkIf cfg.enable {
+    # Retry short uplink drops; the start limit stops a loop during long outages.
+    serviceConfig = {
+      Restart = "on-failure";
+      RestartSec = "30min";
+    };
+    unitConfig = {
+      StartLimitIntervalSec = "2h";
+      StartLimitBurst = 3;
+    };
     # A notification failure must not change the result of a completed backup.
     # ExecStopPost gets no credentials tree, so read the deployed var directly.
     postStop = ''

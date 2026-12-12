@@ -18,6 +18,8 @@ in
     environmentFile = lib.mkIf cfg.enable files.environment.path;
     settings = {
       PAPERLESS_URL = "https://dokumenty.${config.services.homelabIngress.domain}";
+      # Gatus probes the loopback address, which PAPERLESS_URL does not allow.
+      PAPERLESS_ALLOWED_HOSTS = "127.0.0.1";
       PAPERLESS_OCR_LANGUAGE = "pol+eng";
       PAPERLESS_TASK_WORKERS = 1;
       PAPERLESS_THREADS_PER_WORKER = 2;
