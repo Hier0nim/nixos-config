@@ -12,8 +12,13 @@ let
     && runner.count == 1
     && runner.noDefaultLabels
     && runner.extraLabels == [ "${name}-legion" ]
-    && runner.workDir == "/var/cache/private/${service.CacheDirectory}"
-    && service.CacheDirectory == "github-runner-${name}"
+    && runner.workDir == "/var/cache/private/github-runner-${name}"
+    && runner.extraEnvironment.DEVENV_CLI_CACHE == "${runner.workDir}-devenv"
+    &&
+      service.CacheDirectory == [
+        "github-runner-${name}"
+        "github-runner-${name}-devenv"
+      ]
     && service.BindPaths == [ ]
     && service.ExecPaths == [ runner.workDir ]
     && service.Slice == "githubci.slice"

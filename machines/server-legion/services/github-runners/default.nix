@@ -38,6 +38,8 @@ let
       ]
       ++ (repo.extraPackages or [ ]);
     extraEnvironment = (repo.extraEnvironment or { }) // {
+      # The runner clears its workspace on restart.
+      DEVENV_CLI_CACHE = "/var/cache/private/github-runner-${name}-devenv";
       # The host Nix daemon builds outside the runner slice.
       NIX_CONFIG = ''
         max-jobs = 1
@@ -48,7 +50,10 @@ let
     };
     serviceOverrides = {
       Slice = "githubci.slice";
-      CacheDirectory = "github-runner-${name}";
+      CacheDirectory = [
+        "github-runner-${name}"
+        "github-runner-${name}-devenv"
+      ];
       CacheDirectoryMode = "0700";
       # The default bind mount hides systemd's UID mapping.
       BindPaths = lib.mkForce [ ];
