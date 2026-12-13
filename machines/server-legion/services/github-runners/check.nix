@@ -12,8 +12,10 @@ let
     && runner.count == 1
     && runner.noDefaultLabels
     && runner.extraLabels == [ "${name}-legion" ]
-    && runner.workDir == "/var/cache/${service.CacheDirectory}"
+    && runner.workDir == "/var/cache/private/${service.CacheDirectory}"
     && service.CacheDirectory == "github-runner-${name}"
+    && service.BindPaths == [ ]
+    && service.ExecPaths == [ runner.workDir ]
     && service.Slice == "githubci.slice"
     && service.DynamicUser
     && service.NoNewPrivileges

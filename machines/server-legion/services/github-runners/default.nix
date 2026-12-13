@@ -17,8 +17,8 @@ let
     tokenType = "registration";
     tokenFile = config.clan.core.vars.generators.${generatorName name}.files.token.path;
 
-    # The upstream default puts the checkout and build outputs on /run (tmpfs).
-    workDir = "/var/cache/github-runner-${name}";
+    # Git must see the same path as actions/checkout, not a symlink.
+    workDir = "/var/cache/private/github-runner-${name}";
     extraPackages =
       with pkgs;
       [
@@ -50,6 +50,10 @@ let
       Slice = "githubci.slice";
       CacheDirectory = "github-runner-${name}";
       CacheDirectoryMode = "0700";
+      # The default bind mount hides systemd's UID mapping.
+      BindPaths = lib.mkForce [ ];
+      # CI must run tools from node_modules.
+      ExecPaths = [ config.services.github-runners.${name}.workDir ];
       LogsDirectoryMode = "0700";
       Nice = 10;
       IPAddressDeny = [
