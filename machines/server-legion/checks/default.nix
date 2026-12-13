@@ -21,6 +21,7 @@
   legion-beszel = import ../services/beszel/check.nix { inherit pkgs config; };
   legion-copyparty = import ../services/copyparty/check.nix { inherit pkgs config; };
   legion-forgejo = import ../services/forgejo/check.nix { inherit pkgs config; };
+  legion-github-runners = import ../services/github-runners/check.nix { inherit pkgs config; };
   legion-open-design = import ../services/open-design/check.nix {
     inherit pkgs;
     config = openDesignConfig;

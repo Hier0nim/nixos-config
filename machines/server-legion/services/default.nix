@@ -18,6 +18,7 @@
     ./listenarr
     ./beszel
     ./forgejo
+    ./github-runners
     ./immich
     ./ttyd.nix
     ./copyparty
