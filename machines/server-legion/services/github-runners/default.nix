@@ -196,11 +196,17 @@ let
     virtualisation.docker.rootless = {
       enable = true;
       inherit (config.virtualisation.docker) package;
-      # The runner network policy blocks the LAN resolver used by the host.
-      daemon.settings.dns = [
-        "1.1.1.1"
-        "9.9.9.9"
-      ];
+      daemon.settings = {
+        # githubci.slice has no systemd OwnerUID. crun detects the user namespace directly.
+        default-runtime = "crun";
+        runtimes.crun.path = lib.getExe pkgs.crun;
+        exec-opts = [ "native.cgroupdriver=systemd" ];
+        # The runner network policy blocks the LAN resolver used by the host.
+        dns = [
+          "1.1.1.1"
+          "9.9.9.9"
+        ];
+      };
     };
     # The | prefix allows any one worker account to start its user daemon.
     systemd.user.services.docker.unitConfig.ConditionUser = lib.mkForce (map (w: "|${w.user}") workers);

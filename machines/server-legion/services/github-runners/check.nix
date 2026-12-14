@@ -76,6 +76,9 @@ assert lib.allUnique (
 assert lib.all (r: r.extraEnvironment.PLANSAFE_RUNNER_RELEASES == "1") plansafe;
 assert lib.allUnique ports;
 assert docker.enable && !docker.setSocketVariable;
+assert docker.daemon.settings.default-runtime == "crun";
+assert docker.daemon.settings.runtimes.crun.path == lib.getExe pkgs.crun;
+assert lib.elem "native.cgroupdriver=systemd" docker.daemon.settings.exec-opts;
 assert docker.daemon.settings.dns != [ ];
 assert lib.all (ip: !(lib.hasPrefix "192.168." ip)) docker.daemon.settings.dns;
 assert
