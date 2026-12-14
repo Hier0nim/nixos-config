@@ -31,6 +31,7 @@ gap = 5
 [keybinds]
 "Mod+Return" = { action = "spawn ghostty", repeat = false }
 "Mod+T" = { action = "spawn ghostty", repeat = false }
+"Mod+A" = { action = "spawn zellij terminal --inbox", repeat = false }
 "Mod" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 "Mod+Q" = { action = "window-close", repeat = false }
 "Mod+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
