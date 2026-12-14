@@ -1,17 +1,46 @@
 # GitHub Actions on Legion
 
-Use only trusted private repositories. Any workflow in a registered repo can
-run commands on Legion. Labels do not restrict access.
+Each repository has one pool. Any worker in the pool can run any job for
+that repository, including deployment. Use this only for trusted repositories:
+code from a pull request can affect later jobs on the same worker.
 
-## Enable PlanSafe
+## Add a pool
 
-1. In GitHub, open PlanSafe > Settings > Actions > Runners > New self-hosted
-   runner. Choose Linux x64 and copy the registration token.
-2. From `~/Projects/nixos-config`, run this and paste the token when prompted:
+Add an entry to `runners.nix` and use `runs-on: notes-legion` in the workflow:
+
+```nix
+notes = {
+  url = "https://github.com/owner/notes";
+  count = 2;
+  firstUid = 1020;
+};
+```
+
+Reserve consecutive unused UIDs starting at `firstUid`. Keep that value stable.
+Each worker gets a private account, workspace, caches and rootless Docker daemon.
+For jobs that listen on fixed ports, use the zero-based worker index in
+`environment` as in the PlanSafe pool.
+
+## Resize a pool
+
+Change `count`. Existing workers keep their names and registrations. For
+example, increasing `plansafe.count` from 2 to 3 adds `plansafe-3`.
+Before reducing the count, drain and unregister the workers being removed.
+
+All pools share 8 CPUs and a 14 GiB memory limit. More workers let more jobs
+run concurrently without increasing that budget.
+
+## Register workers
+
+1. In the repository's GitHub settings, open Actions > Runners > New
+   self-hosted runner and choose Linux x64. Get a fresh token for each new
+   worker. The first worker uses the pool name, followed by `-2`, `-3`, etc.
+2. From the `nixos-config` root, run this for each new worker, replacing
+   `notes` with the worker name:
 
    ```sh
    CLAN_NO_COMMIT=1 nix develop --command clan vars generate server-legion \
-     --generator github-runner-plansafe --no-regenerate
+     --generator github-runner-notes
    ```
 
 3. Commit the configuration and encrypted files. Deploy within an hour:
@@ -20,15 +49,8 @@ run commands on Legion. Labels do not restrict access.
    nix develop --command clan machines update server-legion
    ```
 
-4. Once GitHub shows `server-legion-plansafe` as idle, set the repository
-   variable `PLANSAFE_LEGION_ENABLED=true`. Run CI on `main` in `verify` mode.
-   Clear the variable to send new runs back to GitHub.
+4. Check that the workers appear as idle in GitHub. Run concurrent jobs to
+   confirm that they use different workers.
 
-## Add another repository
-
-Add `notes.url = "https://github.com/owner/notes";` to `runners.nix`.
-Repeat steps 1-3 with `github-runner-notes`. Use `runs-on: notes-legion`
-in the workflow. Nix and devenv are already available.
-
-All runners share 4 CPUs and 6 GiB of RAM. Nix daemon builds run outside
-these limits.
+For PlanSafe, `PLANSAFE_LEGION_ENABLED=true` sends jobs to the pool.
+Set it to `false` to use GitHub-hosted runners.
