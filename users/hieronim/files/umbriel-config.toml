@@ -30,7 +30,7 @@ gap = 5
 # and all four scratchpad operations alongside the Niri-style shortcuts.
 [keybinds]
 "Mod+Return" = { action = "spawn ghostty", repeat = false }
-"Mod+T" = { action = "spawn ghostty", repeat = false }
+"Mod+T" = { action = "spawn zellij terminal", repeat = false }
 "Mod+A" = { action = "spawn zellij terminal --inbox", repeat = false }
 "Mod" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 "Mod+Q" = { action = "window-close", repeat = false }
@@ -160,6 +160,11 @@ gap = 5
 "Mod+Space" = { action = "scratchpad-toggle", repeat = false }
 "Mod+Ctrl+Space" = { action = "window-restore-from-scratchpad", repeat = false }
 "Mod+Tab" = { action = "scratchpad-focus-next", repeat = false }
+
+[[window_rule]]
+match.app_id = '^dev\.zellij\.Zellij$'
+match.is_dialog = false
+default_maximize = true
 
 [include.optional]
 files = ["noctalia.toml"]
