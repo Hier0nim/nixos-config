@@ -196,6 +196,11 @@ let
     virtualisation.docker.rootless = {
       enable = true;
       inherit (config.virtualisation.docker) package;
+      # The runner network policy blocks the LAN resolver used by the host.
+      daemon.settings.dns = [
+        "1.1.1.1"
+        "9.9.9.9"
+      ];
     };
     # The | prefix allows any one worker account to start its user daemon.
     systemd.user.services.docker.unitConfig.ConditionUser = lib.mkForce (map (w: "|${w.user}") workers);

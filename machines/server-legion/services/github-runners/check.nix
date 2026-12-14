@@ -76,6 +76,8 @@ assert lib.allUnique (
 assert lib.all (r: r.extraEnvironment.PLANSAFE_RUNNER_RELEASES == "1") plansafe;
 assert lib.allUnique ports;
 assert docker.enable && !docker.setSocketVariable;
+assert docker.daemon.settings.dns != [ ];
+assert lib.all (ip: !(lib.hasPrefix "192.168." ip)) docker.daemon.settings.dns;
 assert
   lib.sort builtins.lessThan config.systemd.user.services.docker.unitConfig.ConditionUser
   == lib.sort builtins.lessThan (map (r: "|${r.user}") workers);
