@@ -15,7 +15,10 @@ in
     pavucontrol
     proton-pass
     qbittorrent
-    proton-vpn
+    # The Python metadata check expects the distribution name.
+    (proton-vpn.overrideAttrs {
+      pname = "proton-vpn-gtk-app";
+    })
     protonmail-desktop
     libreoffice-stable
     via

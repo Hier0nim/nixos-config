@@ -73,6 +73,11 @@
     };
   };
 
-  home.packages = [ pkgs.pywalfox-native ];
+  home.packages = [
+    # The Python metadata check expects the distribution name.
+    (pkgs.pywalfox-native.overrideAttrs {
+      pname = "pywalfox";
+    })
+  ];
   xdg.configFile."tridactyl/tridactylrc".source = ./files/tridactylrc;
 }
