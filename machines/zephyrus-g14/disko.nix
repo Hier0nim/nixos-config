@@ -36,8 +36,13 @@
             swap = {
               size = "100%";
               content = {
-                type = "swap";
-                resumeDevice = true;
+                type = "luks";
+                name = "cryptswap";
+                askPassword = true;
+                content = {
+                  type = "swap";
+                  resumeDevice = true;
+                };
               };
             };
           };
