@@ -86,5 +86,14 @@
     ];
   };
 
-  programs.lazygit.enable = true;
+  programs = {
+    lazygit.enable = true;
+    worktrunk = {
+      enable = true;
+      settings = {
+        worktree-path = "~/.local/state/worktrunk/{{ repo }}/{{ branch | sanitize }}";
+        skip-shell-integration-prompt = true;
+      };
+    };
+  };
 }
