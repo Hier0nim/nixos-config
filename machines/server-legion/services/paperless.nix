@@ -15,6 +15,8 @@ in
     port = 28981;
     dataDir = "/data/paperless";
     consumptionDirIsPublic = false;
+    # Keep the cached Tesseract build while selecting OCR languages at runtime.
+    tesseractLanguages = null;
     environmentFile = lib.mkIf cfg.enable files.environment.path;
     settings = {
       PAPERLESS_URL = "https://dokumenty.${config.services.homelabIngress.domain}";
