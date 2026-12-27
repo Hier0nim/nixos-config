@@ -1,12 +1,9 @@
 """Focused tests for local selection rules and preservation of unrelated settings."""
 
 import re
-import tempfile
 import unittest
-from pathlib import Path
-from unittest.mock import patch
 
-from configure import FORMATS, SUBTITLE_PATTERN, canonical_format, configure_seerr, scored_profile, unique_named
+from configure import FORMATS, SUBTITLE_PATTERN, canonical_format, scored_profile, unique_named
 
 
 class MediaPreferencesTest(unittest.TestCase):
@@ -37,35 +34,6 @@ class MediaPreferencesTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 unique_named(rows, "Target")
         self.assertEqual(unique_named([{"name": "Target", "id": 8}], "Target")["id"], 8)
-
-    def test_seerr_changes_only_profile_selection(self):
-        server = {"id": 0, "name": "Radarr", "apiKey": "fixture", "hostname": "unchanged",
-                  "activeProfileId": 1, "activeProfileName": "Any", "preventSearch": False}
-        writes = []
-
-        def seerr(method, resource, body=None):
-            if method == "GET":
-                return [server]
-            writes.append((method, resource, body))
-
-        def arr(method, resource, body=None):
-            return [{"id": 8, "name": "Target"}]
-
-        settings = {"seerrUrl": "seerr", "instances": [
-            {"name": "radarr", "url": "arr", "profile": "Target", "seerrName": "Radarr"}]}
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            for name in ["seerr", "radarr"]:
-                (root / name).write_text("fixture")
-            with patch("configure.client", side_effect=lambda url, key: seerr if url == "seerr" else arr):
-                configure_seerr(settings, "radarr", root)
-        self.assertEqual(len(writes), 1)
-        method, resource, body = writes[0]
-        self.assertEqual((method, resource), ("PUT", "settings/radarr/0"))
-        expected = {**server, "activeProfileId": 8, "activeProfileName": "Target"}
-        expected.pop("id")
-        self.assertEqual(body, expected)
-        self.assertEqual(server["activeProfileId"], 1)
 
     def test_api_metadata_does_not_cause_repeated_updates(self):
         definition = {k: v for k, v in FORMATS[0].items() if k != "score"}

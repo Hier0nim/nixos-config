@@ -61,6 +61,12 @@ let
         "logs"
       ];
     }
+    {
+      name = "maintainerr";
+      unit = "maintainerr.service";
+      source = config.nixflix.maintainerr.dataDir;
+      exclude = [ "logs" ];
+    }
   ]
   ++ lib.optional identityEnabled {
     name = "authelia";
@@ -106,12 +112,14 @@ let
   ]
   ++ lib.optional config.services.paperless.enable "/data/.homelab-backup";
   snapshotSources = map (service: service.source) snapshotServices;
-  snapshotScript = lib.concatMapStringsSep "\n" (service: ''
-    if ${systemctl} is-active --quiet ${lib.escapeShellArg service.unit}; then
-      active_units+=( ${lib.escapeShellArg service.unit} )
-      ${systemctl} stop ${lib.escapeShellArg service.unit}
-    fi
-  '') snapshotServices;
+  snapshotUnits = lib.escapeShellArgs (map (service: service.unit) snapshotServices);
+  # Stopping Jellyfin also stops the Nixflix targets that depend on it.
+  rememberReadyTargets = ''
+    ready_targets=()
+    while read -r target _; do
+      if [[ -n "$target" ]]; then ready_targets+=("$target"); fi
+    done < <(${systemctl} list-units --no-legend --plain --state=active '*-ready.target')
+  '';
   snapshotCopies = lib.concatMapStringsSep "\n" (service: ''
     copy_snapshot ${lib.escapeShellArg service.source} ${lib.escapeShellArg (snapshotPath service)} ${
       lib.concatMapStringsSep " " lib.escapeShellArg (service.exclude or [ ])
@@ -191,6 +199,7 @@ let
       if ${systemctl} is-active --quiet "$unit"; then
         was_active=true
       fi
+      ${rememberReadyTargets}
       # On failure, restore old data only after confirming the service has stopped.
       cleanup() {
         status=$?
@@ -212,7 +221,7 @@ let
             rmdir -- "$rollback" || true
           fi
           if "$was_active" && "$stop_attempted"; then
-            ${systemctl} start "$unit" || status=1
+            ${systemctl} start "$unit" "''${ready_targets[@]}" || status=1
           fi
         fi
         exit "$status"
@@ -232,6 +241,9 @@ let
         ${systemctl} start "$unit"
       fi
       complete=true
+      if (( ''${#ready_targets[@]} )); then
+        ${systemctl} start "''${ready_targets[@]}"
+      fi
       if "$saved"; then
         echo "Restored $1. Previous state retained at $rollback"
       else
@@ -273,6 +285,7 @@ in
     };
     jellyfin.folders = [ "${snapshotRoot}/jellyfin" ];
     seerr.folders = [ "${snapshotRoot}/seerr" ];
+    maintainerr.folders = [ "${snapshotRoot}/maintainerr" ];
 
     immich-media = {
       folders = [
@@ -318,13 +331,19 @@ in
         exec 9>${lib.escapeShellArg "${snapshotRoot}/.state.lock"}
         flock -n 9 || { echo "Another state snapshot or restore is running" >&2; exit 1; }
         active_units=()
+        ${rememberReadyTargets}
+        for unit in ${snapshotUnits}; do
+          if ${systemctl} is-active --quiet "$unit"; then
+            active_units+=("$unit")
+          fi
+        done
         cleanup() {
           status=$?
           trap - EXIT INT TERM
           ${snapshotCleanup}
-          for unit in "''${active_units[@]}"; do
-            ${systemctl} start "$unit" || status=1
-          done
+          if (( ''${#active_units[@]} )); then
+            ${systemctl} start "''${active_units[@]}" "''${ready_targets[@]}" || status=1
+          fi
           exit "$status"
         }
         copy_snapshot() {
@@ -358,7 +377,9 @@ in
         trap cleanup EXIT
         trap 'exit 130' INT
         trap 'exit 143' TERM
-        ${snapshotScript}
+        if (( ''${#active_units[@]} )); then
+          ${systemctl} stop "''${active_units[@]}"
+        fi
         ${snapshotCopies}
       '';
     };

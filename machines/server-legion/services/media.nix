@@ -6,8 +6,6 @@
   ...
 }:
 let
-  mediaPackages = pkgs.extend self.inputs.nixflix.overlays.default;
-
   secretFiles = {
     sonarr = [
       "api-key"
@@ -82,6 +80,28 @@ let
   secretPath = service: name: config.clan.core.vars.generators.${service}.files.${name}.path;
   secretRef = service: name: { _secret = secretPath service name; };
 
+  subtitleSettings = {
+    enableRealtimeMonitor = true;
+    subtitleFetcherOrder = [
+      "subbuzz"
+      "Open Subtitles"
+    ];
+    subtitleDownloadLanguages = [
+      "eng"
+      "pol"
+    ];
+    saveSubtitlesWithMedia = true;
+    requirePerfectSubtitleMatch = false;
+    skipSubtitlesIfEmbeddedSubtitlesPresent = true;
+  };
+
+  # Manual Prowlarr grabs use the client's fallback category, including Listenarr's inbox.
+  manualCategories = {
+    radarr = [ ];
+    sonarr = [ ];
+    sonarr-anime = [ ];
+  };
+
   arrServices = [
     "sonarr"
     "sonarr-anime"
@@ -124,7 +144,6 @@ let
     enable = true;
     user = name;
     group = name;
-    package = mediaPackages.${if name == "sonarr-anime" then "sonarr" else name};
     vpn.enable = true;
     config = {
       apiKey = secretRef name "api-key";
@@ -191,7 +210,6 @@ in
     ./media-quality
   ];
 
-  nixpkgs.overlays = [ self.inputs.nixflix.overlays.default ];
   users.users =
     lib.genAttrs mediaWriterUsers (_: {
       extraGroups = [ "media" ];
@@ -232,7 +250,6 @@ in
   // {
     jellyfin = {
       enable = true;
-      package = mediaPackages.jellyfin;
       system.serverName = "Grzybflix";
       reverseProxy.expose = false;
       apiKey = secretRef "jellyfin" "api-key";
@@ -295,54 +312,18 @@ in
         ];
       };
       libraries = {
-        Movies = {
+        Movies = subtitleSettings // {
           paths = [ "/data/media/movies" ];
           collectionType = "movies";
-          enableRealtimeMonitor = true;
           saveLocalMetadata = false;
-          subtitleFetcherOrder = [
-            "subbuzz"
-            "Open Subtitles"
-          ];
-          subtitleDownloadLanguages = [
-            "eng"
-            "pol"
-          ];
-          saveSubtitlesWithMedia = true;
-          requirePerfectSubtitleMatch = false;
-          skipSubtitlesIfEmbeddedSubtitlesPresent = true;
         };
-        Shows = {
+        Shows = subtitleSettings // {
           paths = [ "/data/media/tv" ];
           collectionType = "tvshows";
-          enableRealtimeMonitor = true;
-          subtitleFetcherOrder = [
-            "subbuzz"
-            "Open Subtitles"
-          ];
-          subtitleDownloadLanguages = [
-            "eng"
-            "pol"
-          ];
-          saveSubtitlesWithMedia = true;
-          requirePerfectSubtitleMatch = false;
-          skipSubtitlesIfEmbeddedSubtitlesPresent = true;
         };
-        Anime = {
+        Anime = subtitleSettings // {
           paths = [ "/data/media/anime" ];
           collectionType = "tvshows";
-          enableRealtimeMonitor = true;
-          subtitleFetcherOrder = [
-            "subbuzz"
-            "Open Subtitles"
-          ];
-          subtitleDownloadLanguages = [
-            "eng"
-            "pol"
-          ];
-          saveSubtitlesWithMedia = true;
-          requirePerfectSubtitleMatch = false;
-          skipSubtitlesIfEmbeddedSubtitlesPresent = true;
         };
       };
       plugins = {
@@ -352,7 +333,7 @@ in
         subbuzz = {
           enable = true;
           config = {
-            OpenSubUserName = "";
+            OpenSubUserName = secretRef "jellyfin" "opensubtitles-username";
             OpenSubPassword = secretRef "jellyfin" "opensubtitles-password";
             OpenSubApiKey = secretRef "jellyfin" "opensubtitles-api-key";
             EnableOpenSubtitles = false;
@@ -369,7 +350,7 @@ in
         "Open Subtitles" = {
           enable = true;
           config = {
-            Username = "";
+            Username = secretRef "jellyfin" "opensubtitles-username";
             Password = secretRef "jellyfin" "opensubtitles-password";
           };
         };
@@ -382,7 +363,6 @@ in
 
     seerr = {
       enable = true;
-      package = mediaPackages.seerr;
       apiKey = secretRef "seerr" "api-key";
       jellyfin.adminUsername = "admin";
       jellyfin.adminPassword = secretRef "jellyfin" "admin-password";
@@ -394,7 +374,6 @@ in
 
     maintainerr = {
       enable = true;
-      package = mediaPackages.maintainerr;
       reverseProxy.expose = false;
       settings = {
         forceJellyfinToIgnoreEmptyMediaFolders = false;
@@ -406,7 +385,6 @@ in
 
     torrentClients.qbittorrent = {
       enable = true;
-      package = mediaPackages.qbittorrent-nox;
       user = "qbittorrent";
       group = "qbittorrent";
       vpn.enable = true;
@@ -463,7 +441,11 @@ in
       };
     };
 
-    downloadarr.qbittorrent.categories.prowlarr = "audiobooks";
+    downloadarr = {
+      qbittorrent.categories.prowlarr = "audiobooks";
+      qbittorrent.prowlarrCategoryMappings = manualCategories;
+      sabnzbd.prowlarrCategoryMappings = manualCategories;
+    };
   };
 
   networking.firewall = lib.mkIf (externalUiPorts != "") {
@@ -481,9 +463,6 @@ in
     '') forwardGuards;
   };
 
-  services.flaresolverr.package = mediaPackages.flaresolverr;
-  services.recyclarr.package = mediaPackages.recyclarr;
-
   systemd.services = {
     # Indexer validation response bodies can contain cookies.
     prowlarr-indexers.serviceConfig.StandardOutput = "null";
@@ -492,70 +471,5 @@ in
     sonarr.serviceConfig.PrivateTmp = true;
     sonarr-anime.serviceConfig.PrivateTmp = true;
 
-    flaresolverr.vpnConfinement = {
-      enable = true;
-      vpnNamespace = "wg";
-    };
-    jellyfin-plugin-usernames = {
-      description = "Apply secret usernames to Jellyfin subtitle plugins";
-      after = [
-        "jellyfin-api-key.service"
-        "jellyfin-plugins.service"
-      ];
-      requires = [
-        "jellyfin-api-key.service"
-        "jellyfin-plugins.service"
-      ];
-      wantedBy = [ "multi-user.target" ];
-      path = [
-        pkgs.curl
-        pkgs.jq
-        pkgs.coreutils
-      ];
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        LoadCredential = [
-          "username:${secretPath "jellyfin" "opensubtitles-username"}"
-        ];
-      };
-      script = ''
-        set -euo pipefail
-        umask 0077
-        BASE_URL="http://${config.nixflix.jellyfin.connectionAddress}:${toString config.nixflix.jellyfin.network.internalHttpPort}"
-        CURRENT_CONFIG="$(mktemp)"
-        DESIRED_CONFIG="$(mktemp)"
-        trap 'rm -f "$CURRENT_CONFIG" "$DESIRED_CONFIG"' EXIT
-
-        apply_username() {
-          plugin_name="$1"
-          config_key="$2"
-          plugin_id=$(curl --fail --silent --show-error \
-            --variable "authToken@/run/jellyfin/auth-token" \
-            --expand-header 'Authorization: {{authToken:trim}}' "$BASE_URL/Plugins" \
-            | jq -r --arg name "$plugin_name" '.[] | select(.Name == $name) | .Id // empty')
-          if [ -z "$plugin_id" ]; then
-            echo "Jellyfin plugin not found: $plugin_name" >&2
-            exit 1
-          fi
-          curl --fail --silent --show-error \
-            --variable "authToken@/run/jellyfin/auth-token" \
-            --expand-header 'Authorization: {{authToken:trim}}' \
-            "$BASE_URL/Plugins/$plugin_id/Configuration" > "$CURRENT_CONFIG"
-          jq --rawfile username "$CREDENTIALS_DIRECTORY/username" --arg key "$config_key" \
-            '.[$key] = ($username | rtrimstr("\\n"))' \
-            "$CURRENT_CONFIG" > "$DESIRED_CONFIG"
-          curl --fail --silent --show-error \
-            --variable "authToken@/run/jellyfin/auth-token" \
-            --expand-header 'Authorization: {{authToken:trim}}' \
-            -H 'Content-Type: application/json' -X POST --data-binary "@$DESIRED_CONFIG" \
-            "$BASE_URL/Plugins/$plugin_id/Configuration" >/dev/null
-        }
-
-        apply_username "subbuzz" "OpenSubUserName"
-        apply_username "Open Subtitles" "Username"
-      '';
-    };
   };
-
 }

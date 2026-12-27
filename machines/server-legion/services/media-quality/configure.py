@@ -134,39 +134,11 @@ def configure(instance, credential_dir):
         request("PUT", f"qualityprofile/{profile['id']}", updated)
 
 
-def configure_seerr(settings, kind, credential_dir):
-    """Select profiles for future Seerr requests while preserving connection settings."""
-    request = client(settings["seerrUrl"], (credential_dir / "seerr").read_text().strip())
-    servers = request("GET", "settings/" + kind)
-    for instance in settings["instances"]:
-        if not instance["name"].startswith(kind):
-            continue
-        server = unique_named(servers, instance["seerrName"])
-        key = (credential_dir / instance["name"]).read_text().strip()
-        arr = client(instance["url"], key)
-        profile = unique_named(arr("GET", "qualityprofile"), instance["profile"])
-        updated = copy.deepcopy(server)
-        updated["activeProfileId"] = profile["id"]
-        updated["activeProfileName"] = profile["name"]
-        if kind == "sonarr":
-            updated["activeAnimeProfileId"] = profile["id"]
-            updated["activeAnimeProfileName"] = profile["name"]
-        if updated != server:
-            body = {k: v for k, v in updated.items() if k != "id"}
-            request("PUT", f"settings/{kind}/{server['id']}", body)
-
-
 def main():
-    """Load public configuration, private systemd credentials and provisioning mode."""
-    settings = json.loads(Path(sys.argv[1]).read_text())
+    instances = json.loads(Path(sys.argv[1]).read_text())
     credential_dir = Path(os.environ["CREDENTIALS_DIRECTORY"])
-    if len(sys.argv) == 2:
-        for instance in settings["instances"]:
-            configure(instance, credential_dir)
-    elif sys.argv[2] in ("seerr-radarr", "seerr-sonarr"):
-        configure_seerr(settings, sys.argv[2].removeprefix("seerr-"), credential_dir)
-    else:
-        raise RuntimeError("Unknown media provisioning mode")
+    for instance in instances:
+        configure(instance, credential_dir)
     print("Configured named media-selection profiles")
 
 
