@@ -18,6 +18,9 @@ in
   ];
 
   programs = {
+    # Noctalia's theme hook cannot edit the Home Manager symlink.
+    btop.settings.color_theme = "noctalia";
+
     ghostty = {
       enable = true;
       settings = {
