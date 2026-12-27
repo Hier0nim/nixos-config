@@ -11,6 +11,9 @@ let
   nvidiaSleep = "${config.hardware.nvidia.package.out}/bin/nvidia-sleep.sh";
 in
 {
+  # Cardwire probes both GPUs at startup, before a client requests offload.
+  boot.kernelModules = [ "nvidia_drm" ];
+
   hardware.nvidia = {
     dynamicBoost.enable = true;
     moduleParams.nvidia.NVreg_TemporaryFilePath = "/var/tmp";

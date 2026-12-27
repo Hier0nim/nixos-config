@@ -1,5 +1,6 @@
 (
     charge_control_end_threshold: 80,
+    base_charge_control_end_threshold: 80,
     disable_nvidia_powerd_on_battery: true,
     ac_command: "@radioPowerCommand@",
     bat_command: "@radioPowerCommand@",
@@ -18,8 +19,14 @@
             group: {},
         ),
         Balanced: (
-            enabled: false,
-            group: {},
+            enabled: true,
+            group: {
+                PptPl1Spl: 30,
+                PptPl2Sppt: 40,
+                PptPl3Fppt: 50,
+                NvDynamicBoost: 25,
+                NvTempTarget: 87,
+            },
         ),
         Performance: (
             enabled: false,
@@ -40,5 +47,8 @@
             group: {},
         ),
     },
-    armoury_settings: {},
+    armoury_settings: {
+        PanelOverdrive: 1,
+        BootSound: 0,
+    },
 )

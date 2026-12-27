@@ -24,7 +24,8 @@
         "browser.shell.checkDefaultBrowser" = false;
         "extensions.pocket.enabled" = false;
         "keyword.enabled" = true;
-        "media.hardware-video-decoding.enabled" = false;
+        # Older profiles persisted an explicit opt-out in prefs.js.
+        "media.hardware-video-decoding.enabled" = true;
         "network.dns.disableIPv6" = false;
         "extensions.update.enabled" = false;
         "extensions.update.autoUpdateDefault" = false;

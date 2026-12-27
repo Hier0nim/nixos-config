@@ -11,6 +11,9 @@ let
   );
 in
 {
+  # asusd's file watcher does not reapply all firmware attributes on reload.
+  systemd.services.asusd.restartTriggers = [ asusdConfig ];
+
   services = {
     asusd = {
       enable = true;

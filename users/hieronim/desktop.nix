@@ -107,6 +107,7 @@ in
   };
 
   xdg = {
+    configFile."umbriel/config.toml".source = ./files/umbriel-config.toml;
     dataFile."wallpapers/fear-samori.png".source = ./files/noctalia/fear-samori.png;
     userDirs = {
       enable = true;

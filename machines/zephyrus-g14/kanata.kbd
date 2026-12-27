@@ -1,18 +1,5 @@
-;; TODO: When kanata v1.12.0 is released, switch home-row mods to
-;; defhands + tap-hold-opposite-hand for proper bilateral combos.
-;; Current tap-hold-release-keys key lists only trigger early tap on
-;; same-hand keys - they don't prevent early hold activation.
-;;
-;; Example migration:
-;;   (defhands
-;;     (left  q w e r t a s d f g z x c v b)
-;;     (right y u i o p h j k l ; n m , . /))
-;;   j (tap-hold-opposite-hand $hold-time j rsft)
-
-
 (defcfg
   process-unmapped-keys yes
-  windows-altgr add-lctl-release
   concurrent-tap-hold yes
 )
 
@@ -21,55 +8,41 @@
   tab  q    w    e    r    t    y    u    i    o    p    [
   caps a    s    d    f    g    h    j    k    l    ;    '
   lsft z    x    c    v    b    n    m    ,    .    /    rsft
-  lctl lmet lalt           spc                 rmet cmp  rctl
+  lctl lmet lalt           spc                 rmet menu rctl
+)
+
+(defhands
+  (left  q w e r t a s d f g z x c v b)
+  (right y u i o p h j k l ; n m , . /)
 )
 
 (defvar
   tap-time  200
   hold-time 200
-
-  left-hand-keys (
-    q w e r t
-    a s d f g
-    z x c v b
-    spc
-  )
-
-  right-hand-keys (
-    y u i o p
-    h j k l ;
-    n m , . /
-    spc
-  )
-
-  right-hand-keys-no-space (
-    y u i o p
-    h j k l ;
-    n m , . /
-  )
+  idle 75
+  right-keys (y u i o p h j k l ; n m , . /)
 )
 
-
 (defalias
-  ;; Left-hand home-row mods
-  a (tap-hold-release-keys $tap-time $hold-time a    lmet $left-hand-keys)
-  s (tap-hold-release-keys $tap-time $hold-time s    lalt $left-hand-keys)
-  d (tap-hold-release-keys $tap-time $hold-time d    lctl $left-hand-keys)
-  f (tap-hold-release-keys $tap-time $hold-time f    lsft $left-hand-keys)
-  x (tap-hold-release-keys $tap-time $hold-time x    ralt $left-hand-keys)
+  ;; Shift and AltGr must work in the middle of a word.
+  a (tap-hold-opposite-hand-release $hold-time a lmet (timeout hold) (require-prior-idle $idle))
+  s (tap-hold-opposite-hand-release $hold-time s lalt (timeout hold) (require-prior-idle $idle))
+  d (tap-hold-opposite-hand-release $hold-time d lctl (timeout hold) (require-prior-idle $idle))
+  f (tap-hold-opposite-hand-release $hold-time f lsft (timeout hold))
+  x (tap-hold-opposite-hand-release $hold-time x ralt (timeout hold))
+  j (tap-hold-opposite-hand-release $hold-time j rsft (timeout hold))
+  k (tap-hold-opposite-hand-release $hold-time k rctl (timeout hold) (require-prior-idle $idle))
+  l (tap-hold-opposite-hand-release $hold-time l lalt (timeout hold) (require-prior-idle $idle))
+  ; (tap-hold-opposite-hand-release $hold-time ; rmet (timeout hold) (require-prior-idle $idle))
+  . (tap-hold-opposite-hand-release $hold-time . ralt (timeout hold))
 
-  ;; Right-hand home-row mods
-  j (tap-hold-release-keys $tap-time $hold-time j    rsft $right-hand-keys)
-  k (tap-hold-release-keys $tap-time $hold-time k    rctl $right-hand-keys)
-  l (tap-hold-release-keys $tap-time $hold-time l    lalt $right-hand-keys)
-  ; (tap-hold-release-keys $tap-time $hold-time ;    rmet $right-hand-keys)
-  . (tap-hold-release-keys $tap-time $hold-time .    ralt $right-hand-keys)
-
-  ;; Layer taps / holds
-  spc (tap-hold-press        $tap-time $hold-time spc (layer-while-held nav))
-  n   (tap-hold-release-keys $tap-time $hold-time n   (layer-while-held num) $right-hand-keys-no-space)
-  m   (tap-hold-release-keys $tap-time $hold-time m   (layer-while-held sym) $right-hand-keys-no-space)
-  ,   (tap-hold-release-keys $tap-time $hold-time ,   (layer-while-held fun) $right-hand-keys-no-space)
+  ;; A rolled space before a letter must not immediately select navigation.
+  spc (tap-hold-release-keys $tap-time $hold-time spc (layer-while-held nav) (q w e r t g z c v b))
+  ;; These replace Cheapino's right thumb keys. Space still produces - and _.
+  n (tap-hold-release-keys $tap-time $hold-time n (layer-while-held num) $right-keys)
+  m (tap-hold-release-keys $tap-time $hold-time m (layer-while-held sym) $right-keys)
+  , (tap-hold-release-keys $tap-time $hold-time , (layer-while-held fun) $right-keys)
+  word (caps-word-toggle 2000)
 )
 
 (deflayer base
@@ -77,7 +50,7 @@
   tab  q    w    e    r    t    y    u    i    o    p    [
   esc  @a   @s   @d   @f   g    h    @j   @k   @l   @;   '
   lsft z    @x   c    v    b    @n   @m   @,   @.   /    rsft
-  lctl lmet lalt           @spc                rmet cmp  rctl
+  lctl lmet lalt           @spc                rmet menu rctl
 )
 
 (deflayer plain
@@ -85,7 +58,7 @@
   tab  q    w    e    r    t    y    u    i    o    p    [
   caps a    s    d    f    g    h    j    k    l    ;    '
   lsft z    x    c    v    b    n    m    ,    .    /    rsft
-  lctl lmet lalt           spc                 rmet cmp  rctl
+  lctl lmet lalt           spc                 rmet menu rctl
 )
 
 (defchordsv2
@@ -98,8 +71,8 @@
 
 (deflayer nav
   _    f1   f2   f3   f4   f5   f6   f7   f8   f9   f10  f11   f12
-  _    _    _    _    _    caps menu mwl  mwd  mwu  mwr  _
-  _    lmet lalt lctl lsft _    del  lft  down up   rght _
+  _    _    _    _    _    t    menu mwl  mwd  mwu  mwr  _
+  @word lmet lalt lctl lsft _   del  lft  down up   rght _
   _    _    ralt _    _    _    bspc home pgdn pgup end  _
   _    _    _              XX                  _    _    _
 )
@@ -122,8 +95,8 @@
 
 (deflayer fun
   _    _    _    _    _    _    _    _    _    _    _    _     _
-  _    f12  f7   f8   f9   caps _    _    _    _    _    _
-  _    f11  f4   f5   f6   _    _    rsft rctl lalt rmet _
-  _    f10  f1   f2   f3   _    _    _    _    ralt _    _
+  _    f12  f7   f8   f9   prnt _    _    _    _    _    _
+  _    f11  f4   f5   f6   slck _    rsft rctl lalt rmet _
+  _    f10  f1   f2   f3   brk  _    _    _    ralt _    _
   _    _    _              _                   _    _    _
 )

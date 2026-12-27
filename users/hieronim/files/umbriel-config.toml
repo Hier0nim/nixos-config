@@ -1,7 +1,6 @@
-# Reference template: copy manually to ~/.config/umbriel/config.toml and edit there.
-# The display plugin owns outputs.toml; never replace that file.
-[include]
-files = ["outputs.toml"]
+# The display plugin and Noctalia create these files after first login.
+[include.optional]
+files = ["outputs.toml", "noctalia.toml"]
 
 [general]
 show_cheatsheet = false
@@ -30,7 +29,8 @@ gap = 5
 # and all four scratchpad operations alongside the Niri-style shortcuts.
 [keybinds]
 "Mod+Return" = { action = "spawn ghostty", repeat = false }
-"Mod+T" = { action = "spawn zellij terminal", repeat = false }
+"Mod+T" = { action = "spawn zellij terminal -c scratch", repeat = false }
+"Mod+S" = { action = "spawn zellij terminal --sessions", repeat = false }
 "Mod+A" = { action = "spawn zellij terminal --inbox", repeat = false }
 "Mod" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 "Mod+Q" = { action = "window-close", repeat = false }
@@ -38,7 +38,9 @@ gap = 5
 "Mod+Ctrl+L" = { action = "spawn noctalia msg session lock", repeat = false }
 "Mod+Ctrl+E" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
 "Mod+B" = { action = "spawn firefox", repeat = false }
-"Mod+S" = { action = "spawn noctalia msg settings-toggle", repeat = false }
+"Mod+E" = { action = "spawn luciole", repeat = false }
+"Mod+Comma" = { action = "spawn noctalia msg settings-toggle", repeat = false }
+"Mod+Shift+A" = { action = "spawn noctalia msg panel-toggle control-center audio", repeat = false }
 "Mod+C" = { action = "spawn noctalia msg panel-toggle control-center calendar", repeat = false }
 "Mod+D" = { action = "spawn noctalia msg panel-toggle control-center home", repeat = false }
 "Alt+Tab" = { action = "spawn noctalia msg window-switcher open", repeat = false }
@@ -47,7 +49,7 @@ gap = 5
 "Mod+N" = { action = "spawn noctalia msg panel-toggle control-center notifications", repeat = false }
 "Mod+Shift+N" = { action = "spawn noctalia msg notification-dnd-toggle", repeat = false }
 "Mod+Ctrl+I" = { action = "spawn noctalia msg caffeine-toggle", repeat = false }
-"Ctrl+Alt+Delete" = { action = "session-quit", repeat = false }
+"Ctrl+Alt+Delete" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
 "Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region", repeat = false }
 "Mod+Ctrl+Shift+S" = { action = "spawn noctalia msg screenshot-fullscreen", repeat = false }
 "Mod+Alt+Shift+S" = { action = "spawn noctalia msg screenshot-annotate", repeat = false }
@@ -104,7 +106,7 @@ gap = 5
 "Mod+I" = "workspace-previous"
 
 "Mod+G" = { action = "window-toggle-floating", repeat = false }
-"Mod+Shift+T" = { action = "window-focus-switch-floating", repeat = false }
+"Mod+Shift+G" = { action = "window-focus-switch-floating", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
 "Mod+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
 "Mod+F" = { action = "window-toggle-maximize", repeat = false }
@@ -119,8 +121,8 @@ gap = 5
 "Mod+Shift+Equal" = "window-modify-secondary-extent 0.1"
 "Mod+R" = "window-cycle-primary-extent"
 "Mod+Shift+R" = "window-cycle-primary-extent-back"
-"Mod+Comma" = "window-consume-left"
-"Mod+Period" = "window-consume-right"
+"Mod+Ctrl+Comma" = "window-consume-left"
+"Mod+Ctrl+Period" = "window-consume-right"
 "Mod+WheelUp" = "window-focus-left"
 "Mod+WheelDown" = "window-focus-right"
 "Mod+Y" = { action = "workspace-set-layout toggle", repeat = false }
@@ -165,6 +167,3 @@ gap = 5
 match.app_id = '^dev\.zellij\.Zellij$'
 match.is_dialog = false
 default_maximize = true
-
-[include.optional]
-files = ["noctalia.toml"]

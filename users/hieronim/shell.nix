@@ -5,17 +5,19 @@
   pkgs,
   ...
 }:
+let
+  aliases = {
+    c = "clear";
+    la = "ls -la";
+    ll = "ls -l";
+    nv = "nvim";
+  };
+in
 {
   programs = {
     bash = {
       enable = true;
-      shellAliases = {
-        c = "clear";
-        la = "ls -la";
-        ll = "ls -l";
-        nv = "nvim";
-        opencode = "opencode2";
-      };
+      shellAliases = aliases;
     };
 
     zsh = {
@@ -23,27 +25,26 @@
       dotDir = config.home.homeDirectory;
       syntaxHighlighting.enable = true;
       defaultKeymap = "viins";
+      # Both hosts already run compinit in /etc/zshrc.
+      completionInit = "";
       history = {
         size = 10000;
         save = 10000;
         share = true;
         ignoreSpace = true;
       };
-      shellAliases = {
-        c = "clear";
-        nv = "nvim";
-        ll = "ls -l";
-        la = "ls -la";
+      shellAliases = aliases // {
         nd = "nix develop -c zsh";
         tree = "eza --git --icons --tree";
         cat = "bat";
-        opencode = "opencode2";
       };
       initContent = lib.mkOrder 1100 ''
-        # Keep completion on Tab and Deja acceptance on the arrow keys.
-        zstyle ':completion:*' menu select
-        zmodload zsh/complist
+        # Wrap native completion after Carapace and before Deja captures widgets.
+        zstyle ':completion:*' menu no
+        zstyle ':completion:*:descriptions' format '[%d]'
+        zstyle ':fzf-tab:*' fzf-bindings 'ctrl-j:down' 'ctrl-k:up'
         bindkey -M viins '^I' expand-or-complete
+        source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
         bindkey -M viins '^[[Z' reverse-menu-complete
         bindkey -M viins '^N' menu-complete
         bindkey -M viins '^P' reverse-menu-complete
@@ -51,10 +52,6 @@
         bindkey -M viins '^R' fzf-history-widget
         bindkey -M vicmd 'i' vi-insert
         bindkey -M vicmd 'a' vi-add-next
-        bindkey -M menuselect '^I' menu-complete
-        bindkey -M menuselect '^[[Z' reverse-menu-complete
-        bindkey -M menuselect '^N' menu-complete
-        bindkey -M menuselect '^P' reverse-menu-complete
 
         export DEJA_CYCLE_KEY=""
         export DEJA_ACCEPT_KEY='^[[C'
@@ -68,6 +65,7 @@
       historyWidget.options = [ "--bind=ctrl-j:down,ctrl-k:up" ];
     };
     carapace.enable = true;
+    zoxide.enable = true;
     devenv = {
       enable = true;
       package = inputs.devenv.packages.${pkgs.stdenv.hostPlatform.system}.default;

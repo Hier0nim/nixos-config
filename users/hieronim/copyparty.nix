@@ -2,6 +2,17 @@
 let
   credentials = config.clan.core.vars.generators.hieronim-copyparty;
   mountRoot = "${config.users.users.hieronim.home}/Network/${config.networking.hostName}";
+  mount = name: {
+    enable = true;
+    mountPoint = "${mountRoot}/${name}";
+    logLevel = "NOTICE";
+    options = {
+      vfs-cache-mode = "writes";
+      attr-timeout = "5s";
+      dir-cache-time = "5s";
+      poll-interval = "0";
+    };
+  };
 in
 {
   clan.core.vars.generators.hieronim-copyparty = {
@@ -39,24 +50,8 @@ in
       };
       secrets.pass = credentials.files.pass.path;
       mounts = {
-        "/nas/hieronim" = {
-          enable = true;
-          mountPoint = "${mountRoot}/hieronim";
-          logLevel = "INFO";
-          options = {
-            vfs-cache-mode = "writes";
-            dir-cache-time = "5s";
-          };
-        };
-        "/nas/shared" = {
-          enable = true;
-          mountPoint = "${mountRoot}/shared";
-          logLevel = "INFO";
-          options = {
-            vfs-cache-mode = "writes";
-            dir-cache-time = "5s";
-          };
-        };
+        "/nas/hieronim" = mount "hieronim";
+        "/nas/shared" = mount "shared";
       };
     };
   };

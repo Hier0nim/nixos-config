@@ -29,6 +29,7 @@ in
   ];
 
   home = {
+    shellAliases.opencode = "opencode2";
     activation.seedEquibop = seedFile "${config.xdg.configHome}/equibop/settings.json" equibopSettings;
     file.".ideavimrc".source = ./files/ideavimrc;
 

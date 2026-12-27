@@ -163,13 +163,10 @@ keybinds clear-defaults=true {
             }
             SwitchToMode "locked"
         }
-        bind "g" { LaunchOrFocusPlugin "file:~/.config/zellij/plugins/zellij-sessionizer.wasm" {
+        bind "g" { LaunchOrFocusPlugin "sessionizer" {
                 floating false
                 move_to_focused_tab true
                 cwd "/"
-                root_dirs "@PROJECTS_DIR@"
-                individual_dirs "@HOME_DIR@/.pi"
-                session_layout ":compact"
             }; SwitchToMode "locked";
         }
         bind "s" {
@@ -206,13 +203,10 @@ keybinds clear-defaults=true {
         bind "Alt n" { NewPane; }
         bind "Alt o" { MoveTab "right"; }
         bind "Alt s" { ToggleSessionCard; SwitchToMode "locked"; }
-        bind "Alt g" { LaunchOrFocusPlugin "file:~/.config/zellij/plugins/zellij-sessionizer.wasm" {
+        bind "Alt g" { LaunchOrFocusPlugin "sessionizer" {
                 floating false
                 move_to_focused_tab true
                 cwd "/"
-                root_dirs "@PROJECTS_DIR@"
-                individual_dirs "@HOME_DIR@/.pi"
-                session_layout ":compact"
             }; SwitchToMode "locked";
         }
         bind "Alt u" {
@@ -322,7 +316,11 @@ plugins {
     configuration location="zellij:configuration"
     plugin-manager location="zellij:plugin-manager"
     about location="zellij:about"
-    zellij-session location="file:~/.config/zellij/plugins/zellij-sessionizer.wasm" { }
+    sessionizer location="file:~/.config/zellij/plugins/zellij-sessionizer.wasm" {
+        root_dirs "@PROJECTS_DIR@"
+        individual_dirs "@HOME_DIR@/.pi"
+        session_layout ":compact"
+    }
 }
 
 load_plugins {
@@ -375,10 +373,6 @@ default_layout "compact"
 
 session_serialization true
 
-serialize_pane_viewport true
-
-scrollback_lines_to_serialize 10000
-
-serialization_interval 60
+serialize_pane_viewport false
 
 show_startup_tips false
