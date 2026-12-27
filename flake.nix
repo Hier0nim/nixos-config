@@ -18,6 +18,7 @@
       inputs.flake-parts.follows = "flake-parts";
     };
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
+    devenv.url = "github:cachix/devenv/v2.4.0";
     nix2container = {
       url = "github:nlewo/nix2container";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -73,22 +74,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    luciole = {
-      url = "github:noctalia-dev/luciole";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    umbriel = {
-      url = "github:noctalia-dev/umbriel";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    noctalia = {
-      url = "github:noctalia-dev/noctalia";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    noctalia-greeter = {
-      url = "github:noctalia-dev/noctalia-greeter";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Keep upstream nixpkgs pins to match Noctalia's Cachix builds.
+    luciole.url = "github:noctalia-dev/luciole";
+    umbriel.url = "github:noctalia-dev/umbriel";
+    noctalia.url = "github:noctalia-dev/noctalia";
+    noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter";
     asus-px-keyboard-tool = {
       url = "github:a-chaudhari/asus-px-keyboard-tool";
       inputs.nixpkgs.follows = "nixpkgs";

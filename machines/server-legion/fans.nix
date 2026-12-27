@@ -13,6 +13,10 @@ let
       runHook postInstall
     '';
   };
+  # Remove once nixpkgs includes https://github.com/NixOS/nixpkgs/pull/608220.
+  legion = pkgs.lenovo-legion.overrideAttrs {
+    pname = "legion-linux";
+  };
   python = pkgs.python3.withPackages (p: [ p.pyyaml ]);
   stock = "/var/lib/legion-fans/9VCN22WW/stock.yaml";
   preset = "/etc/legion-linux/quiet-9VCN22WW.yaml";
@@ -53,7 +57,7 @@ in
   };
 
   environment = {
-    systemPackages = [ pkgs.lenovo-legion ];
+    systemPackages = [ legion ];
     etc."legion-linux/quiet-9VCN22WW.yaml".source = ./fans/quiet-9VCN22WW.yaml;
   };
 
@@ -63,7 +67,7 @@ in
     after = [ "systemd-modules-load.service" ];
     path = [
       pkgs.bash
-      pkgs.lenovo-legion
+      legion
     ];
     serviceConfig = {
       Type = "oneshot";
