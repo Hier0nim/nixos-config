@@ -43,6 +43,10 @@ let
     assert service.PrivateUsers && service.NoNewPrivileges && service.ProtectSystem == "strict";
     assert service.ProtectHome == "tmpfs" && service.BindReadOnlyPaths == [ runtime ];
     assert service.CacheDirectoryMode == "0700" && service.StateDirectoryMode == "0700";
+    assert !(lib.elem (baseNameOf runner.workDir) service.CacheDirectory);
+    assert service.ReadWritePaths == [ runner.workDir ];
+    assert lib.elem "d ${runner.workDir} 0700 ${account.name} ${account.group} - -"
+      config.systemd.tmpfiles.rules;
     assert service.RuntimeDirectoryMode == "0700" && service.LogsDirectoryMode == "0700";
     assert service.BindPaths == [ ] && service.CapabilityBoundingSet == [ "" ];
     assert lib.elem "capset" service.SystemCallFilter;
@@ -74,6 +78,7 @@ assert lib.all lib.id (lib.mapAttrsToList checkPool pools);
 assert lib.all lib.id (lib.mapAttrsToList checkWorker runners);
 assert lib.allUnique (map (r: r.tokenFile) workers);
 assert lib.allUnique (map (r: r.extraEnvironment.DOCKER_HOST) workers);
+assert lib.allUnique (map (r: r.workDir) workers);
 assert lib.allUnique (
   lib.concatMap (name: (listener name).serviceConfig.CacheDirectory) (lib.attrNames runners)
 );

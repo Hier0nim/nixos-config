@@ -149,42 +149,48 @@ let
           };
       };
 
-      systemd.services.${unit} = {
-        unitConfig.ConditionPathExists = tokenFile;
-        requires = [ "${manager}.service" ];
-        after = [ "${manager}.service" ];
-        serviceConfig = {
-          Slice = "githubci.slice";
-          Nice = 10;
-          IPAddressDeny = privateNetworks;
-          CacheDirectory = map baseNameOf ([ workDir ] ++ lib.attrValues caches);
-          CacheDirectoryMode = "0700";
-          LogsDirectoryMode = "0700";
-          RuntimeDirectoryMode = "0700";
-          # Keep the workspace visible to the rootless daemon at the same path.
-          BindPaths = lib.mkForce [ ];
-          ExecPaths = [
-            workDir
-            caches.NUGET_PACKAGES
-          ];
-          ProtectHome = "tmpfs";
-          BindReadOnlyPaths = [ runtime ];
-          InaccessiblePaths = [ "-/run/docker.sock" ];
-          ExecStartPre = lib.mkAfter [ checkDocker ];
-          # Chromium drops capabilities at startup.
-          SystemCallFilter = lib.mkAfter [ "capset" ];
+      systemd = {
+        # CacheDirectory can map an old nobody-owned workspace only inside the
+        # listener. Rootless Docker needs the same owner on the host.
+        tmpfiles.rules = [ "d ${workDir} 0700 ${user} ${user} - -" ];
+        services.${unit} = {
+          unitConfig.ConditionPathExists = tokenFile;
+          requires = [ "${manager}.service" ];
+          after = [ "${manager}.service" ];
+          serviceConfig = {
+            Slice = "githubci.slice";
+            Nice = 10;
+            IPAddressDeny = privateNetworks;
+            CacheDirectory = map baseNameOf (lib.attrValues caches);
+            CacheDirectoryMode = "0700";
+            ReadWritePaths = [ workDir ];
+            LogsDirectoryMode = "0700";
+            RuntimeDirectoryMode = "0700";
+            # Keep the workspace visible to the rootless daemon at the same path.
+            BindPaths = lib.mkForce [ ];
+            ExecPaths = [
+              workDir
+              caches.NUGET_PACKAGES
+            ];
+            ProtectHome = "tmpfs";
+            BindReadOnlyPaths = [ runtime ];
+            InaccessiblePaths = [ "-/run/docker.sock" ];
+            ExecStartPre = lib.mkAfter [ checkDocker ];
+            # Chromium drops capabilities at startup.
+            SystemCallFilter = lib.mkAfter [ "capset" ];
+          };
         };
-      };
-      systemd.services.${manager} = {
-        overrideStrategy = "asDropin";
-        serviceConfig = {
-          Slice = "githubci.slice";
-          IPAddressDeny = privateNetworks;
-          InaccessiblePaths = [
-            "/home"
-            "/root"
-            "-/run/docker.sock"
-          ];
+        services.${manager} = {
+          overrideStrategy = "asDropin";
+          serviceConfig = {
+            Slice = "githubci.slice";
+            IPAddressDeny = privateNetworks;
+            InaccessiblePaths = [
+              "/home"
+              "/root"
+              "-/run/docker.sock"
+            ];
+          };
         };
       };
     };
