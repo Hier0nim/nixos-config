@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -67,6 +68,12 @@
       historyWidget.options = [ "--bind=ctrl-j:down,ctrl-k:up" ];
     };
     carapace.enable = true;
+    devenv = {
+      enable = true;
+      package = inputs.devenv.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      enableBashIntegration = true;
+      enableZshIntegration = true;
+    };
     direnv = {
       enable = true;
       nix-direnv.enable = true;

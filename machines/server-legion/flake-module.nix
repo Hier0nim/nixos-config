@@ -42,6 +42,7 @@
       };
       checks = import ./checks {
         inherit pkgs config;
+        devenv = inputs.devenv.packages.${system}.default;
         dns = dns.check;
         # Check the enabled module without changing Legion's live configuration.
         openDesignConfig =

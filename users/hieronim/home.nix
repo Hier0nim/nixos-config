@@ -29,7 +29,6 @@
       gnumake
       nixd
       wget
-      devenv
       p7zip
       unzip
       zip

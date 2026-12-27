@@ -1,4 +1,8 @@
-{ pkgs, config }:
+{
+  pkgs,
+  config,
+  devenv,
+}:
 let
   inherit (pkgs) lib;
   pools = import ./runners.nix;
@@ -52,7 +56,7 @@ let
     lib.all (pkg: lib.elem pkg runner.extraPackages) [
       docker.package
       pkgs.chromium
-      pkgs.devenv
+      devenv
       pkgs.gh
       pkgs.openssh
       pkgs.nodejs_24

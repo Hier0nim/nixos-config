@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  self,
   ...
 }:
 let
@@ -115,7 +116,7 @@ let
           binutils
           chromium
           curl
-          devenv
+          self.inputs.devenv.packages.${pkgs.stdenv.hostPlatform.system}.default
           diffutils
           findutils
           gawk
