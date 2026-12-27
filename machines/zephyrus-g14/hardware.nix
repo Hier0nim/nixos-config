@@ -12,9 +12,7 @@
   ];
 
   boot = {
-    # Cardwire's eBPF inode_permission hook does not load on 7.4 yet:
-    # https://github.com/OpenGamingCollective/cardwire/issues/329
-    kernelPackages = pkgs.linuxPackages_7_3;
+    kernelPackages = pkgs.linuxPackages_latest;
     loader = {
       efi.canTouchEfiVariables = true;
       systemd-boot = {
