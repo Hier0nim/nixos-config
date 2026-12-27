@@ -14,6 +14,24 @@
 
   security.rtkit.enable = true;
 
+  home-manager.users.hieronim.programs.chromium = {
+    commandLineArgs = [
+      "--enable-features=Vulkan"
+      "--use-angle=vulkan"
+    ];
+    # ANGLE otherwise prefers the RTX even without PRIME offload.
+    package = pkgs.chromium.overrideAttrs (old: {
+      buildCommand = old.buildCommand + ''
+        wrapProgram "$out/bin/chromium" --run '
+          if [[ ''${__NV_PRIME_RENDER_OFFLOAD:-0} == 1 ]]; then
+            export VK_LOADER_DRIVERS_SELECT="nvidia*"
+          else
+            export VK_LOADER_DRIVERS_SELECT="radeon*"
+          fi'
+      '';
+    });
+  };
+
   programs = {
     luciole.enable = true;
     umbriel.enable = true;

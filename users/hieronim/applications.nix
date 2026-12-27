@@ -59,6 +59,8 @@ in
   programs = {
     nix-index-database.comma.enable = true;
 
+    chromium.enable = true;
+
     equibop = {
       enable = true;
       equicord.settings = {
