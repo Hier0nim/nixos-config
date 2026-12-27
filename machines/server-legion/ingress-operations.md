@@ -10,7 +10,7 @@ The live `/var/lib/authelia-homelab/users_database.yml` is authoritative. Editin
 
 Files and photos already use household admission. Actual requires finance membership; Sarcia has access to the existing budget without owning it. Forgejo and Beszel admit Hieronim with `infra-admin`. Their existing native accounts and recovery paths remain unchanged. Jellyfin, Audiobookshelf and Seerr keep native login, including the shared Audiobookshelf account. `auth = "native"` delegates authentication to the app; it does not make it anonymous.
 
-Media management, the shell and Actual automation use proxy authentication. Browser admission does not grant native administrator rights. Existing API-key/session authentication remains in place. API exceptions match `/api` and `/api/*`, not `/api*`; Prowlarr has no public API exception. qBittorrent keeps native login behind its gate at `/qbittorrent/`.
+Media management and Actual automation use proxy authentication. Browser admission does not grant native administrator rights. Existing API-key/session authentication remains in place. API exceptions match `/api` and `/api/*`, not `/api*`; Prowlarr has no public API exception. qBittorrent keeps native login behind its gate at `/qbittorrent/`.
 
 For the new household apps, Hieronim uses MFA and Sarcia uses her password. Existing app policies stay as configured. New Mealie and Donetick accounts map `infra-admin` to application administration; Donetick maps other household members to manager. ntfy is separate: it uses native credentials, denies anonymous access, and lets Hieronim read `infra` while Gatus can only publish. The detailed status page is Hieronim-only; Homepage's links grant no access to their targets.
 

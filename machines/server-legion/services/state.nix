@@ -84,33 +84,19 @@ let
     unit = "gatus.service";
     source = "/var/lib/private/gatus";
   }
-  ++ lib.optional config.services.mealie.enable {
-    name = "mealie";
-    unit = "mealie.service";
-    source = "/var/lib/private/mealie";
-  }
   ++ lib.optional config.services.open-design.enable {
     name = "open-design";
     unit = "docker-open-design.service";
     source = "/var/lib/open-design";
   }
-  ++ lib.optional config.services.donetick.enable {
-    name = "donetick";
-    unit = "docker-donetick.service";
-    source = "/var/lib/donetick";
-  }
-  ++ lib.optional config.services.paperless.enable {
-    name = "paperless";
-    unit = "paperless-state.target";
-    source = config.services.paperless.dataDir;
-    # Keep large document snapshots on SATA so reflinks work and NVMe is not filled.
-    snapshot = "/data/.homelab-backup/paperless";
-  };
-  snapshotPath = service: service.snapshot or "${snapshotRoot}/${service.name}";
-  snapshotWrites = [
-    snapshotRoot
-  ]
-  ++ lib.optional config.services.paperless.enable "/data/.homelab-backup";
+  ++ lib.concatMap (service: lib.optional (service.backup != null) service.backup) (
+    lib.attrValues config.services.homelabIngress.services
+  );
+  # Keep large SATA snapshots on the source filesystem so reflinks work.
+  snapshotParent =
+    service: if lib.hasPrefix "/data/" service.source then "/data/.homelab-backup" else snapshotRoot;
+  snapshotPath = service: "${snapshotParent service}/${service.name}";
+  snapshotWrites = lib.unique ([ snapshotRoot ] ++ map snapshotParent snapshotServices);
   snapshotSources = map (service: service.source) snapshotServices;
   snapshotUnits = lib.escapeShellArgs (map (service: service.unit) snapshotServices);
   # Stopping Jellyfin also stops the Nixflix targets that depend on it.
@@ -165,10 +151,10 @@ let
     text = ''
       set -euo pipefail
       umask 077
-      if [ "$#" -ne 1 ]; then
+      if [ "$#" -ne 2 ]; then
         echo "Usage: homelab-restore-state ${
           lib.concatStringsSep "|" (map (service: service.name) snapshotServices)
-        }|forgejo" >&2
+        }|forgejo <archive-name>" >&2
         exit 2
       fi
       case "$1" in
@@ -183,13 +169,25 @@ let
           exit 2
           ;;
       esac
-      if [ ! -d "$snapshot" ]; then
-        echo "Snapshot not found: $snapshot" >&2
+      archive="''${2##*::}"
+      if [[ -z "$archive" || "$archive" == */* ]]; then
+        echo "Expected a Storage Box archive name" >&2
         exit 1
       fi
-      # Serialize restores with snapshots before stopping any service.
       exec 9>${lib.escapeShellArg "${snapshotRoot}/.state.lock"}
       flock -n 9 || { echo "Another state snapshot or restore is running" >&2; exit 1; }
+      # Extract into an empty sibling so newer files cannot survive an older restore.
+      staging=$(mktemp -d "''${snapshot%/*}/.restore-XXXXXXXX")
+      trap 'rm -rf -- "$staging"' EXIT
+      (
+        cd "$staging"
+        /run/current-system/sw/bin/borg-job-hetzner-storagebox extract "::$archive" "''${snapshot#/}"
+      )
+      snapshot="$staging$snapshot"
+      if [[ ! -d "$snapshot" || -L "$snapshot" ]]; then
+        echo "Missing application snapshot in $archive" >&2
+        exit 1
+      fi
       rollback=$(mktemp -d "''${source}.before-borg-restore-XXXXXXXX")
       was_active=false
       stop_attempted=false
@@ -204,6 +202,7 @@ let
       cleanup() {
         status=$?
         trap - EXIT INT TERM
+        rm -rf -- "$staging" || status=1
         if ! "$complete"; then
           if "$copying"; then
             if ! ${systemctl} stop "$unit"; then
@@ -254,54 +253,47 @@ let
   };
 in
 {
-  clan.core.state = {
-    app-state-snapshots = {
-      folders = [ ];
-      preBackupScript = "${systemctl} start homelab-app-state-snapshot.service";
+  assertions = [
+    {
+      assertion = lib.allUnique (map (s: s.name) snapshotServices);
+      message = "Snapshot names must be unique.";
+    }
+    {
+      assertion = lib.all (state: state.folders != [ ]) (lib.attrValues config.clan.core.state);
+      message = "An empty Clan state would cause Borg to extract the entire archive.";
+    }
+  ];
+
+  clan.core.state =
+    builtins.listToAttrs (
+      map (service: {
+        inherit (service) name;
+        value.folders = [ (snapshotPath service) ];
+      }) snapshotServices
+    )
+    // {
+      arr-backups.folders = arrBackupDirs;
+      copyparty.folders = [ "/data/nas" ];
+      forgejo-snapshot = {
+        folders = [ "/var/lib/homelab/forgejo-backup" ];
+        preBackupScript = "${systemctl} start forgejo-snapshot.service";
+      };
+
+      immich-media = {
+        folders = [
+          "/data/photos/library"
+          "/data/photos/backups"
+          "/data/photos/profile"
+          "/data/photos/upload"
+        ];
+        preBackupScript = ''
+          if ! ${pkgs.findutils}/bin/find /data/photos/backups -type f -name '*.sql.gz' -mmin -1560 -print -quit | ${pkgs.gnugrep}/bin/grep -q .; then
+            echo "No Immich database dump newer than 26 hours in /data/photos/backups" >&2
+            exit 1
+          fi
+        '';
+      };
     };
-
-    arr-backups.folders = arrBackupDirs;
-
-    ntfy.folders = lib.mkIf config.services.ntfy-sh.enable [ "${snapshotRoot}/ntfy" ];
-    gatus.folders = lib.mkIf config.services.gatus.enable [ "${snapshotRoot}/gatus" ];
-    mealie.folders = lib.mkIf config.services.mealie.enable [ "${snapshotRoot}/mealie" ];
-    donetick.folders = lib.mkIf config.services.donetick.enable [ "${snapshotRoot}/donetick" ];
-    open-design.folders = lib.mkIf config.services.open-design.enable [ "${snapshotRoot}/open-design" ];
-    paperless.folders = lib.mkIf config.services.paperless.enable [ "/data/.homelab-backup/paperless" ];
-
-    copyparty.folders = [ "/data/nas" ];
-    copyparty-state.folders = [ "${snapshotRoot}/copyparty-state" ];
-
-    authelia = lib.mkIf identityEnabled {
-      folders = [ "${snapshotRoot}/authelia" ];
-    };
-    actual.folders = [ "${snapshotRoot}/actual" ];
-    enable-actual.folders = [ "${snapshotRoot}/enable-actual" ];
-    audiobookshelf.folders = [ "${snapshotRoot}/audiobookshelf" ];
-    listenarr.folders = [ "${snapshotRoot}/listenarr" ];
-    forgejo-snapshot = {
-      folders = [ "/var/lib/homelab/forgejo-backup" ];
-      preBackupScript = "${systemctl} start forgejo-snapshot.service";
-    };
-    jellyfin.folders = [ "${snapshotRoot}/jellyfin" ];
-    seerr.folders = [ "${snapshotRoot}/seerr" ];
-    maintainerr.folders = [ "${snapshotRoot}/maintainerr" ];
-
-    immich-media = {
-      folders = [
-        "/data/photos/library"
-        "/data/photos/backups"
-        "/data/photos/profile"
-        "/data/photos/upload"
-      ];
-      preBackupScript = ''
-        if ! ${pkgs.findutils}/bin/find /data/photos/backups -type f -name '*.sql.gz' -mmin -1560 -print -quit | ${pkgs.gnugrep}/bin/grep -q .; then
-          echo "No Immich database dump newer than 26 hours in /data/photos/backups" >&2
-          exit 1
-        fi
-      '';
-    };
-  };
 
   systemd = {
     tmpfiles.rules = map (path: "d ${path} 0700 root root - -") snapshotWrites;
@@ -397,11 +389,10 @@ in
     environment.BORG_REMOTE_PATH = "borg-1.4";
   };
 
-  systemd.services.borgbackup-job-hetzner-storagebox.unitConfig.RequiresMountsFor = [
-    "/data/nas"
-    "/data/photos/library"
-    "/data/photos/backups"
-    "/data/photos/profile"
-    "/data/photos/upload"
-  ];
+  systemd.services.borgbackup-job-hetzner-storagebox = {
+    serviceConfig.ExecStartPre = lib.mkBefore [
+      "+${systemctl} start homelab-app-state-snapshot.service"
+    ];
+    unitConfig.RequiresMountsFor = [ "/data/nas" ] ++ config.clan.core.state.immich-media.folders;
+  };
 }

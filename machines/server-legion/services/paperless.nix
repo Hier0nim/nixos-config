@@ -74,7 +74,20 @@ in
     })
   ];
   services.homelabIngress.services.dokumenty = lib.mkIf cfg.enable {
-    upstream = "http://127.0.0.1:28981";
+    upstream = "http://${cfg.address}:${toString cfg.port}";
+    health = {
+      name = "Paperless";
+      path = "/accounts/login/";
+      conditions = [
+        "[STATUS] == 200"
+        "[BODY] == pat(*Paperless*)"
+      ];
+    };
+    backup = {
+      name = "paperless";
+      unit = "paperless-state.target";
+      source = cfg.dataDir;
+    };
     transport = "direct";
     auth = "native";
   };

@@ -145,12 +145,6 @@ in
         transport = "direct";
         auth = "native";
       };
-      shell = {
-        upstream = "http://127.0.0.1:7681";
-        transport = "direct";
-        auth = "proxy";
-        group = "infra-admin";
-      };
       kasa = {
         upstream = "http://127.0.0.1:${toString config.services.actual.settings.port}";
         transport = "direct";

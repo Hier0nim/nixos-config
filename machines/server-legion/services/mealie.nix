@@ -49,7 +49,20 @@ in
     ];
   };
   services.homelabIngress.services.przepisy = lib.mkIf cfg.enable {
-    upstream = "http://127.0.0.1:9000";
+    upstream = "http://${cfg.listenAddress}:${toString cfg.port}";
+    health = {
+      name = "Mealie";
+      path = "/api/app/about";
+      conditions = [
+        "[STATUS] == 200"
+        "[BODY].version == pat(*.*.*)"
+      ];
+    };
+    backup = {
+      name = "mealie";
+      unit = "mealie.service";
+      source = "/var/lib/private/mealie";
+    };
     transport = "direct";
     auth = "native";
   };

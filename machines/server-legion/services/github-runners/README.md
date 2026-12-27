@@ -52,5 +52,6 @@ run concurrently without increasing that budget.
 4. Check that the workers appear as idle in GitHub. Run concurrent jobs to
    confirm that they use different workers.
 
-For PlanSafe, `PLANSAFE_LEGION_ENABLED=true` sends jobs to the pool.
+For PlanSafe, `PLANSAFE_LEGION_ENABLED=true` sends checks and deployments
+on `main` to the pool. Pull requests run on GitHub-hosted workers.
 Set it to `false` to use GitHub-hosted runners.

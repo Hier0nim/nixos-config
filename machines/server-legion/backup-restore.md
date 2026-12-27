@@ -12,14 +12,17 @@ Before restoring live data, extract a few files into a private test directory an
 
 ## Put application state back
 
-Restore one state from the archive, then let the local helper install it:
+On Legion, give the helper a state name and the full archive name from
+`clan backups list`. Do not extract into the nightly snapshot first.
 
 ```sh
-clan backups restore server-legion borgbackup <archive-name> --service <state-name>
-sudo homelab-restore-state <state-name>
+sudo homelab-restore-state <state-name> '<archive-name>'
 ```
 
-This works for `authelia`, `copyparty-state`, `actual`, `enable-actual`, `audiobookshelf`, `listenarr`, `jellyfin`, `seerr`, `ntfy`, `gatus`, `mealie`, `donetick`, `open-design` (when enabled) and `paperless`. Forgejo is the naming exception: restore `forgejo-snapshot`, then run `homelab-restore-state forgejo`.
+Run the helper without arguments to list state names. Use `forgejo` for
+the Forgejo snapshot. The helper locks out nightly snapshots and extracts
+only the selected directory into an empty private staging area before
+stopping the application. Allow space for the extracted files.
 
 The helper stops the application, keeps its current data in a rollback directory and copies in the saved state. It restarts the application only if it was running before. If the restore fails, it tries to put the old data back. Check the result before deleting the rollback copy.
 
@@ -32,6 +35,14 @@ After restoring, check login and a few real records. For Paperless, check a docu
 OpenDesign snapshots stop the container and interrupt generation. They save all of `/var/lib/open-design`, including Pi credentials. Test a restored copy with its matching image on another loopback port before replacing live state. Keep the rollback copy and log in again if old OAuth tokens no longer work. See [the service runbook](services/open-design/README.md).
 
 ## Restore the remaining data
+
+For the raw states below, select one service at a time. Extraction overwrites
+matching paths and leaves other files in place. Start with empty destinations
+when recovering an exact copy.
+
+```sh
+clan backups restore server-legion borgbackup '<archive-name>' --service <state-name>
+```
 
 For Sonarr, Sonarr Anime, Radarr and Prowlarr, restore `arr-backups`, start the app and load its ZIP through System > Backup > Restore. Nix reapplies configuration; the ZIP restores the catalogue. Listenarr also gets its configured library, clients and profiles back at startup. Its copy behavior leaves torrents in place for seeding.
 

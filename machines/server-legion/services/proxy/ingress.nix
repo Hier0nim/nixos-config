@@ -20,6 +20,38 @@ let
         type = types.str;
         description = "Full HTTP or HTTPS backend URL, including its port.";
       };
+      health = mkOption {
+        default = null;
+        description = "Optional Gatus probe against the local upstream.";
+        type = types.nullOr (
+          types.submodule {
+            options = {
+              name = mkOption { type = types.str; };
+              path = mkOption {
+                type = types.strMatching "/.*";
+                default = "/";
+              };
+              conditions = mkOption {
+                type = types.listOf types.str;
+                default = [ "[STATUS] == 200" ];
+              };
+            };
+          }
+        );
+      };
+      backup = mkOption {
+        default = null;
+        description = "Optional application state to snapshot while its unit is stopped.";
+        type = types.nullOr (
+          types.submodule {
+            options = {
+              name = mkOption { type = types.strMatching "[a-z0-9][a-z0-9-]*"; };
+              unit = mkOption { type = types.str; };
+              source = mkOption { type = types.strMatching "/.+"; };
+            };
+          }
+        );
+      };
       transport = mkOption {
         type = types.enum [
           "direct"

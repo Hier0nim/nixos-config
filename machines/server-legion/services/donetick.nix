@@ -105,6 +105,15 @@ in
       };
       services.homelabIngress.services.todo = {
         upstream = "http://127.0.0.1:2021";
+        health = {
+          name = "Donetick";
+          path = "/api/v1/health";
+        };
+        backup = {
+          name = "donetick";
+          unit = "docker-donetick.service";
+          source = "/var/lib/donetick";
+        };
         transport = "direct";
         auth = "native";
       };

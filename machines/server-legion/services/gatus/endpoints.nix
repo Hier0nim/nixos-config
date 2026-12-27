@@ -24,7 +24,7 @@ lib.optional config.services.authelia.instances.homelab.enable (
     "[BODY].status == OK"
   ]
 )
-++ lib.optional config.services.jellyfin.enable (
+++ lib.optional config.nixflix.jellyfin.enable (
   http "Jellyfin" "http://127.0.0.1:8096/health" [
     "[STATUS] == 200"
     "[BODY] == Healthy"
@@ -86,21 +86,13 @@ lib.optional config.services.authelia.instances.homelab.enable (
   frontend "qBittorrent" "http://${config.nixflix.torrentClients.qbittorrent.connectionAddress}:8080/"
     "qBittorrent"
 )
-++ lib.optional config.services.paperless.enable (
-  frontend "Paperless" "http://127.0.0.1:28981/accounts/login/" "Paperless"
-)
-++ lib.optional config.services.mealie.enable (
-  http "Mealie" "http://127.0.0.1:9000/api/app/about" [
-    "[STATUS] == 200"
-    "[BODY].version == pat(*.*.*)"
-  ]
-)
-++ lib.optional (containers ? donetick) (
-  http "Donetick" "http://127.0.0.1:2021/api/v1/health" [ "[STATUS] == 200" ]
-)
-++ lib.optional config.services.bentopdf.enable (
-  frontend "BentoPDF" "http://127.0.0.1:8085/" "BentoPDF"
-)
+++ lib.concatMap (
+  service:
+  let
+    probe = service.health;
+  in
+  lib.optional (probe != null) (http probe.name "${service.upstream}${probe.path}" probe.conditions)
+) (lib.attrValues config.services.homelabIngress.services)
 ++ lib.optional config.services.ntfy-sh.enable (
   http "ntfy" "http://127.0.0.1:2586/v1/health" [
     "[STATUS] == 200"

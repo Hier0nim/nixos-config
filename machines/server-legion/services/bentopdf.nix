@@ -20,7 +20,14 @@ in
     };
   };
   services.homelabIngress.services.pdf = lib.mkIf cfg.enable {
-    upstream = "http://127.0.0.1:8085";
+    upstream = cfg.domain;
+    health = {
+      name = "BentoPDF";
+      conditions = [
+        "[STATUS] == 200"
+        "[BODY] == pat(*BentoPDF*)"
+      ];
+    };
     transport = "direct";
     auth = "proxy";
     group = "household";

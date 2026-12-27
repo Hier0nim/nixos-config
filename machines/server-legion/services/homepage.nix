@@ -50,7 +50,7 @@ in
     services = [
       {
         Everyday =
-          card config.services.jellyfin.enable "Jellyfin" "grzybflix" "Films and TV"
+          card config.nixflix.jellyfin.enable "Jellyfin" "grzybflix" "Films and TV"
           ++ card config.nixflix.seerr.enable "Seerr" "chciejnik" "Request films and series"
           ++ card config.services.audiobookshelf.enable "Audiobookshelf" "audiobooki" "Shared audiobooks"
           ++ card config.services.immich.enable "Immich" "fotki" "Photos"

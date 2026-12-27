@@ -20,7 +20,6 @@
     ./forgejo
     ./github-runners
     ./immich
-    ./ttyd.nix
     ./copyparty
     ./proxy
   ];
