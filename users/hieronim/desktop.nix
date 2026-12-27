@@ -6,6 +6,7 @@
   ...
 }:
 let
+  seedFile = import ./seed-file.nix lib;
   noctaliaSettings = pkgs.replaceVars ./files/noctalia/settings.toml {
     wallpaperDirectory = "${config.xdg.dataHome}/wallpapers";
   };
@@ -69,14 +70,7 @@ in
   };
 
   home = {
-    # Seed settings once; keep later GUI edits.
-    activation.seedNoctalia = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      settingsFile=${lib.escapeShellArg "${config.xdg.stateHome}/noctalia/settings.toml"}
-
-      if [[ ! -e "$settingsFile" && ! -L "$settingsFile" ]]; then
-        run install -Dm600 ${noctaliaSettings} "$settingsFile"
-      fi
-    '';
+    activation.seedNoctalia = seedFile "${config.xdg.stateHome}/noctalia/settings.toml" noctaliaSettings;
 
     pointerCursor = {
       enable = true;

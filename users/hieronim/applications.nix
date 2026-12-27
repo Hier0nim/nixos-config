@@ -1,5 +1,23 @@
-{ inputs, pkgs, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 let
+  seedFile = import ./seed-file.nix lib;
+  equibopSettings = (pkgs.formats.json { }).generate "equibop-settings.json" {
+    arRPC = true;
+    arRPCProcessScanning = false;
+    nativeTitleBar = false;
+    staticTitle = true;
+    discordBranch = "stable";
+    enableSplashScreen = false;
+    hardwareAcceleration = true;
+    hardwareVideoAcceleration = true;
+    minimizeToTray = true;
+  };
   spicePkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   discordTheme = "https://vokinn.github.io/kanagawa-discord/dist/kanagawa-wave.theme.css";
 in
@@ -10,45 +28,39 @@ in
     inputs.pi-config.homeManagerModules.default
   ];
 
-  home.packages = with pkgs; [
-    inputs.nvim.packages.${stdenv.hostPlatform.system}.default
-    pavucontrol
-    proton-pass
-    qbittorrent
-    # The Python metadata check expects the distribution name.
-    (proton-vpn.overrideAttrs {
-      pname = "proton-vpn-gtk-app";
-    })
-    protonmail-desktop
-    libreoffice-stable
-    via
-    (heroic.override {
-      extraPkgs = pkgs: [
-        pkgs.gamescope
-        pkgs.gamemode
-      ];
-    })
-    prismlauncher
-    inputs.opencode-flake.packages.${stdenv.hostPlatform.system}.default
-    (import inputs.creamlinux-installer { inherit pkgs; })
-  ];
+  home = {
+    activation.seedEquibop = seedFile "${config.xdg.configHome}/equibop/settings.json" equibopSettings;
+    file.".ideavimrc".source = ./files/ideavimrc;
+
+    packages = with pkgs; [
+      inputs.nvim.packages.${stdenv.hostPlatform.system}.default
+      pavucontrol
+      proton-pass
+      qbittorrent
+      # The Python metadata check expects the distribution name.
+      (proton-vpn.overrideAttrs {
+        pname = "proton-vpn-gtk-app";
+      })
+      protonmail-desktop
+      libreoffice-stable
+      via
+      (heroic.override {
+        extraPkgs = pkgs: [
+          pkgs.gamescope
+          pkgs.gamemode
+        ];
+      })
+      prismlauncher
+      inputs.opencode-flake.packages.${stdenv.hostPlatform.system}.default
+      (import inputs.creamlinux-installer { inherit pkgs; })
+    ];
+  };
 
   programs = {
     nix-index-database.comma.enable = true;
 
     equibop = {
       enable = true;
-      settings = {
-        arRPC = true;
-        arRPCProcessScanning = false;
-        nativeTitleBar = false;
-        staticTitle = true;
-        discordBranch = "stable";
-        enableSplashScreen = false;
-        hardwareAcceleration = true;
-        hardwareVideoAcceleration = true;
-        minimizeToTray = true;
-      };
       equicord.settings = {
         autoUpdate = false;
         autoUpdateNotification = false;
@@ -84,8 +96,6 @@ in
       colorScheme = "BladeRunner";
     };
   };
-
-  home.file.".ideavimrc".source = ./files/ideavimrc;
 
   xdg.mimeApps.defaultApplications = {
     "x-scheme-handler/mailto" = [ "proton-mail.desktop" ];
