@@ -6,6 +6,7 @@
 }:
 let
   identity = config.services.authelia.instances.homelab;
+  redis = config.services.redis.servers.authelia;
   domain = config.services.homelabIngress.domain;
   files = config.clan.core.vars.generators.authelia-secrets.files;
   userSeed = config.clan.core.vars.generators.authelia-users.files."users_database.yml".path;
@@ -101,6 +102,19 @@ in
       };
     }
     (lib.mkIf identity.enable {
+      # Rotating the session secret must not regenerate the SQLite encryption key.
+      authelia-session = {
+        files.secret = {
+          owner = "root";
+          group = "root";
+          mode = "0400";
+        };
+        runtimeInputs = [ pkgs.openssl ];
+        script = ''
+          umask 077
+          openssl rand -hex 48 > "$out/secret"
+        '';
+      };
       authelia-oidc = {
         files = lib.genAttrs [ "issuer-key" "hmac-secret" ] (_: {
           owner = "root";
@@ -181,11 +195,18 @@ in
         }
       '';
     };
+    # Keep sessions alive while the nightly snapshot stops Authelia.
+    redis.servers.authelia = lib.mkIf identity.enable {
+      enable = true;
+      appendOnly = true;
+      save = [ ];
+    };
     authelia.instances.homelab = {
       enable = true;
       environmentVariables.AUTHELIA_NOTIFIER_SMTP_PASSWORD_FILE = "%d/smtp-password";
       secrets = {
         jwtSecretFile = files."jwt-secret".path;
+        sessionSecretFile = config.clan.core.vars.generators.authelia-session.files.secret.path;
         storageEncryptionKeyFile = files."storage-encryption-key".path;
         oidcIssuerPrivateKeyFile = oidcFiles.issuer-key.path;
         oidcHmacSecretFile = oidcFiles.hmac-secret.path;
@@ -245,6 +266,7 @@ in
             ) proxyServices
           );
         };
+        session.redis.host = redis.unixSocket;
         session.cookies = [
           {
             inherit domain;
@@ -255,9 +277,9 @@ in
               else
                 "https://grzybflix.${domain}";
             same_site = "lax";
-            inactivity = "5 minutes";
-            expiration = "1 hour";
-            remember_me = "1 month";
+            inactivity = "12 hours";
+            expiration = "24 hours";
+            remember_me = "90 days";
           }
         ];
         storage.local.path = "/var/lib/authelia-homelab/db.sqlite3";
@@ -277,8 +299,11 @@ in
   };
 
   systemd.services.authelia-homelab = lib.mkIf identity.enable {
+    wants = [ "redis-authelia.service" ];
+    after = [ "redis-authelia.service" ];
     path = [ pkgs.coreutils ];
     serviceConfig = {
+      SupplementaryGroups = [ redis.group ];
       UMask = "0077";
       LoadCredential = [
         "users_database.yml:${userSeed}"

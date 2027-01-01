@@ -51,6 +51,7 @@ pkgs.runCommand "legion-oidc-contracts"
                'X_AUTHELIA_CONFIG_FILTERS': 'template'}
         for name, key in [
             ('jwt', 'AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE'),
+            ('session', 'AUTHELIA_SESSION_SECRET_FILE'),
             ('storage', 'AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE'),
             ('hmac', 'AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET_FILE'),
         ]:
